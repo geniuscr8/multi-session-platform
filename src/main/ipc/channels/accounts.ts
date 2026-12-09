@@ -1,10 +1,11 @@
 import type { AccountsStore } from '../../accounts/store.js';
+import type { Account } from '../../../shared/types.js';
 import type { AuditHook, HandleFn } from '../handler.js';
-import { registerStub } from '../handler.js';
 
 export interface AccountsChannelDeps {
   accounts: AccountsStore;
   audit: AuditHook;
+  openAccount: (account: Account) => string;
 }
 
 export function registerAccountsChannels(
@@ -29,6 +30,9 @@ export function registerAccountsChannels(
     await deps.accounts.reorder(ids);
     return null;
   });
-  // TODO(Phase 6): open/focus the isolated account window.
-  registerStub(handle, 'accounts:open');
+  // TODO(Phase 7): close the window and optionally delete the partition.
+  handle('accounts:open', async ({ id }) => {
+    const account = await deps.accounts.get(id);
+    return { windowId: deps.openAccount(account) };
+  });
 }

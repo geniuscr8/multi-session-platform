@@ -123,7 +123,7 @@ export const validators: ValidatorMap = {
     if (!ids.every((id): id is string => typeof id === 'string')) return invalid();
     return { ok: true, value: { ids } };
   },
-  'accounts:open': stubValidator(),
+  'accounts:open': validateId,
   // groups
   'groups:list': emptyPayload(),
   'groups:add': (payload) => {
@@ -165,7 +165,7 @@ export const validators: ValidatorMap = {
   'sessions:status': stubValidator(),
   'sessions:checkNow': stubValidator(),
   'sessions:clear': stubValidator(),
-  'sessions:listOpen': stubValidator(),
+  'sessions:listOpen': emptyPayload(),
   'sessions:closeWindow': stubValidator(),
   'audit:list': stubValidator(),
   'audit:export': stubValidator(),

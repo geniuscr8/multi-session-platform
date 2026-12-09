@@ -2,9 +2,11 @@ import type {
   AppPort,
   ClipboardPort,
   ClockPort,
+  ContentsLike,
   FileSystemPort,
   PowerPort,
   RandomSource,
+  SessionLike,
   SessionPort,
   WindowFactoryPort,
   WindowHandle,
@@ -19,6 +21,7 @@ export class FakeApp implements AppPort {
   quitCalls = 0;
   private closedCb: (() => void) | null = null;
   private activateCb: (() => void) | null = null;
+  private sessionCreatedCb: ((session: SessionLike) => void) | null = null;
 
   getVersion(): string {
     return this.version;
@@ -41,6 +44,12 @@ export class FakeApp implements AppPort {
   onActivate(cb: () => void): void {
     this.activateCb = cb;
   }
+  onSessionCreated(cb: (session: SessionLike) => void): void {
+    this.sessionCreatedCb = cb;
+  }
+  emitSessionCreated(session: SessionLike): void {
+    this.sessionCreatedCb?.(session);
+  }
   emitWindowAllClosed(): void {
     this.closedCb?.();
   }
@@ -50,8 +59,22 @@ export class FakeApp implements AppPort {
 }
 
 export class FakeSession implements SessionPort {
-  fromPartition(partition: string): unknown {
-    return { partition };
+  fromPartition(partition: string): SessionLike {
+    return { partition } as unknown as SessionLike;
+  }
+}
+
+export class FakeContents {
+  openHandler: ((details: { url: string }) => { action: 'allow' | 'deny' }) | null = null;
+  userAgent: string | null = null;
+  setUserAgent(ua: string): void {
+    this.userAgent = ua;
+  }
+  on(): void {
+    // policy listeners are exercised in tests/unit/windows/policies.test.ts
+  }
+  setWindowOpenHandler(handler: (details: { url: string }) => { action: 'allow' | 'deny' }): void {
+    this.openHandler = handler;
   }
 }
 
@@ -61,6 +84,8 @@ export class FakeWindow implements WindowHandle {
   focused = false;
   shown = false;
   closed = false;
+  readonly fakeContents = new FakeContents();
+  readonly contents = this.fakeContents as unknown as ContentsLike;
   constructor(public options: { width: number; height: number; title: string; preloadPath?: string; partition?: string; show?: boolean }) {}
   loadURL(url: string): Promise<void> {
     this.loadedUrl = url;

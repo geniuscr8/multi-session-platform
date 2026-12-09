@@ -2,6 +2,7 @@ import { createAccountsStore } from '../../src/main/accounts/store.js';
 import { createGroupStore } from '../../src/main/accounts/groupStore.js';
 import { createConfigStore } from '../../src/main/accounts/configStore.js';
 import { registerIpcHandlers } from '../../src/main/ipc/index.js';
+import { WindowRegistry } from '../../src/main/windows/registry.js';
 import type { AuditHook } from '../../src/main/ipc/handler.js';
 import type { IpcMainPort } from '../../src/main/platform/types.js';
 import type { ChannelId, ResponseMap } from '../../src/shared/ipc-contract.js';
@@ -78,6 +79,21 @@ export function makeIpcHarness() {
   });
   const audit = new RecordingAudit();
   const ipc = new FakeIpcMain();
-  registerIpcHandlers({ ipc, app, paths: ctx.paths, accounts, groups, config, audit });
-  return { ipc, app, audit, ctx, accounts, groups, config };
+  const registry = new WindowRegistry();
+  const openedAccountIds: string[] = [];
+  registerIpcHandlers({
+    ipc,
+    app,
+    paths: ctx.paths,
+    accounts,
+    groups,
+    config,
+    registry,
+    openAccount: (account) => {
+      openedAccountIds.push(account.id);
+      return account.id;
+    },
+    audit,
+  });
+  return { ipc, app, audit, ctx, accounts, groups, config, registry, openedAccountIds };
 }

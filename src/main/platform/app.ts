@@ -14,5 +14,10 @@ export function createAppAdapter(): AppPort {
     onActivate: (cb) => {
       app.on('activate', cb);
     },
+    onSessionCreated: (cb) => {
+      app.on('session-created', (session) => {
+        cb(session);
+      });
+    },
   };
 }

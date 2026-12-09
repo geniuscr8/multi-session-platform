@@ -8,42 +8,44 @@ import { createClock } from './platform/clock.js';
 import { createFileSystemAdapter } from './platform/fs.js';
 import { createIpcMainAdapter } from './platform/ipc.js';
 import { createRandomSource } from './platform/random.js';
+import { createShellAdapter } from './platform/shell.js';
 import { createWindowFactory } from './platform/windowFactory.js';
 import { noopAuditHook } from './ipc/handler.js';
 import { registerIpcHandlers } from './ipc/index.js';
 import { createLogger } from './system/logger.js';
 import { createPaths } from './system/paths.js';
+import { openAccountWindow } from './windows/account.js';
+import { createDashboardWindow, isDashboardUrl } from './windows/dashboard.js';
+import { applySessionPolicy } from './windows/policies.js';
+import { WindowRegistry } from './windows/registry.js';
 import type { WindowHandle } from './platform/types.js';
 
 /**
  * Entry file (allowed to touch Electron wiring directly, plan §4.3).
- * Window creation goes through the platform WindowFactory (§4.1 settings).
  */
 const appAdapter = createAppAdapter();
 const windowFactory = createWindowFactory();
 
 let dashboard: WindowHandle | null = null;
+let dashboardDeps: { devUrl?: string; loadFile: string } | null = null;
 
-function createDashboardWindow(): void {
+function createDashboard(): void {
   if (dashboard !== null && !dashboard.isDestroyed()) {
     dashboard.focus();
     return;
   }
-  dashboard = windowFactory.create({
-    width: 1200,
-    height: 800,
-    title: 'Multi-Session Platform',
+  if (dashboardDeps === null) return;
+  dashboard = createDashboardWindow({
+    windowFactory,
     preloadPath: join(__dirname, '../preload/index.js'),
+    ...(dashboardDeps.devUrl !== undefined ? { devUrl: dashboardDeps.devUrl } : {}),
+    loadFile: dashboardDeps.loadFile,
+    logger: activeLogger,
+    shell: createShellAdapter(),
   });
   dashboard.onClosed(() => {
     dashboard = null;
   });
-  const devUrl = process.env['ELECTRON_RENDERER_URL'];
-  if (devUrl !== undefined) {
-    void dashboard.loadURL(devUrl);
-  } else {
-    void dashboard.loadFile(join(__dirname, '../renderer/index.html'));
-  }
 }
 
 appAdapter.onWindowAllClosed(() => {
@@ -55,8 +57,17 @@ appAdapter.onWindowAllClosed(() => {
 });
 
 appAdapter.onActivate(() => {
-  createDashboardWindow();
+  createDashboard();
 });
+
+// Replaced in the ready handler; declared for closures that run later.
+let activeLogger: ReturnType<typeof createLogger> = {
+  debug: () => undefined,
+  info: () => undefined,
+  warn: () => undefined,
+  error: () => undefined,
+  flush: () => Promise.resolve(),
+};
 
 void appAdapter.whenReady().then(async () => {
   const paths = createPaths(appAdapter.getUserDataPath());
@@ -71,6 +82,7 @@ void appAdapter.whenReady().then(async () => {
     homeDir: process.env['HOME'] ?? process.env['USERPROFILE'] ?? '',
     includeDebug: !appAdapter.isPackaged(),
   });
+  activeLogger = logger;
   logger.info('app.start', 'Multi-Session Platform starting', {
     version: appAdapter.getVersion(),
   });
@@ -85,7 +97,25 @@ void appAdapter.whenReady().then(async () => {
     random: createRandomSource(),
   });
   const groups = createGroupStore({ fs, clock, logger, recovery, paths });
-  const config = createConfigStore({ fs, clock, logger, recovery, paths });
+  const configStore = createConfigStore({ fs, clock, logger, recovery, paths });
+  const config = await configStore.get();
+  const registry = new WindowRegistry();
+  const shell = createShellAdapter();
+  const devUrl = process.env['ELECTRON_RENDERER_URL'];
+  const loadFile = join(__dirname, '../renderer/index.html');
+  dashboardDeps = { ...(devUrl !== undefined ? { devUrl } : {}), loadFile };
+
+  // Every partition gets its policy before any content loads (SEC-11).
+  const policyDeps = {
+    logger,
+    shell,
+    allowExternalBrowserForPopups: config.allowExternalBrowserForPopups,
+    isDashboardUrl: (url: string) => isDashboardUrl(url, devUrl),
+    openPopup: () => false,
+  };
+  appAdapter.onSessionCreated((session) => {
+    applySessionPolicy(session, policyDeps);
+  });
 
   registerIpcHandlers({
     ipc: createIpcMainAdapter(),
@@ -93,10 +123,22 @@ void appAdapter.whenReady().then(async () => {
     paths,
     accounts,
     groups,
-    config,
+    config: configStore,
+    registry,
+    openAccount: (account) =>
+      openAccountWindow(account, {
+        windowFactory,
+        registry,
+        logger,
+        shell,
+        config,
+        onOpened: (id) => {
+          void accounts.update(id, { lastOpenedAt: clock.nowIso() });
+        },
+      }),
     // TODO(Phase 19): replace with the encrypted audit log.
     audit: noopAuditHook,
   });
 
-  createDashboardWindow();
+  createDashboard();
 });

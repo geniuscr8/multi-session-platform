@@ -209,7 +209,7 @@ export interface ResponseMap {
   'accounts:update': Account;
   'accounts:remove': null;
   'accounts:reorder': null;
-  'accounts:open': StubResponse;
+  'accounts:open': { windowId: string };
   // groups
   'groups:list': Group[];
   'groups:add': Group;
@@ -219,7 +219,7 @@ export interface ResponseMap {
   'sessions:status': StubResponse;
   'sessions:checkNow': StubResponse;
   'sessions:clear': StubResponse;
-  'sessions:listOpen': StubResponse;
+  'sessions:listOpen': string[];
   'sessions:closeWindow': StubResponse;
   // settings
   'settings:get': Config;

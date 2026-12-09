@@ -27,6 +27,7 @@ export function createWindowFactory(): WindowFactoryPort {
         },
       });
       return {
+        contents: win.webContents,
         loadURL: (url) => win.loadURL(url),
         loadFile: (path) => win.loadFile(path),
         onClosed: (cb) => {

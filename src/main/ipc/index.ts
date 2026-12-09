@@ -1,8 +1,10 @@
 import type { AccountsStore } from '../accounts/store.js';
 import type { ConfigStore } from '../accounts/configStore.js';
 import type { GroupStore } from '../accounts/groupStore.js';
+import type { Account } from '../../shared/types.js';
 import type { AppPort, IpcMainPort } from '../platform/types.js';
 import type { AppPaths } from '../system/paths.js';
+import type { WindowRegistry } from '../windows/registry.js';
 import { registerAccountsChannels } from './channels/accounts.js';
 import { registerAppChannels } from './channels/app.js';
 import { registerAuditChannels } from './channels/audit.js';
@@ -28,6 +30,8 @@ export interface IpcDependencies {
   accounts: AccountsStore;
   groups: GroupStore;
   config: ConfigStore;
+  registry: WindowRegistry;
+  openAccount: (account: Account) => string;
   audit: AuditHook;
 }
 
@@ -36,11 +40,15 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
   const handle = createHandler({ ipc: deps.ipc, validators, errorMap: mapError });
 
   registerAppChannels(handle, { app: deps.app, paths: deps.paths });
-  registerAccountsChannels(handle, { accounts: deps.accounts, audit: deps.audit });
+  registerAccountsChannels(handle, {
+    accounts: deps.accounts,
+    audit: deps.audit,
+    openAccount: deps.openAccount,
+  });
   registerGroupsChannels(handle, { groups: deps.groups });
   registerSettingsChannels(handle, { config: deps.config, audit: deps.audit });
   registerLockChannels(handle);
-  registerSessionsChannels(handle);
+  registerSessionsChannels(handle, { registry: deps.registry });
   registerAuditChannels(handle);
   registerBackupChannels(handle);
   registerDiagnosticsChannels(handle);

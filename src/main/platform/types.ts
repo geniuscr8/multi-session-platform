@@ -12,11 +12,52 @@ export interface AppPort {
   whenReady(): Promise<void>;
   onWindowAllClosed(cb: () => void): void;
   onActivate(cb: () => void): void;
+  /** Fires for every new Electron session (plan §4.1 SEC-11). */
+  onSessionCreated(cb: (session: SessionLike) => void): void;
+}
+
+/**
+ * Structural view of an Electron Session. Defined here so policy code never
+ * imports Electron directly (plan §4.3); the adapter passes the real object.
+ */
+export interface SessionLike {
+  setPermissionRequestHandler(
+    handler:
+      | ((webContents: unknown, permission: string, callback: (granted: boolean) => void) => void)
+      | null,
+  ): void;
+  setPermissionCheckHandler(
+    handler: ((webContents: unknown, permission: string, origin: string) => boolean) | null,
+  ): void;
+  on(
+    event: 'will-download',
+    listener: (event: { preventDefault(): void }, item: { cancel(): void }) => void,
+  ): void;
+  setCertificateVerifyProc(
+    proc: ((request: unknown, callback: (verificationResult: number) => void) => void) | null,
+  ): void;
+}
+
+/** Structural view of an Electron WebContents for navigation/popup policy. */
+export interface ContentsLike {
+  on(
+    event: 'will-navigate' | 'will-redirect',
+    listener: (event: { preventDefault(): void }, url: string) => void,
+  ): void;
+  on(event: 'will-attach-webview', listener: (event: { preventDefault(): void }) => void): void;
+  setWindowOpenHandler(
+    handler: (details: { url: string }) => { action: 'allow' | 'deny' },
+  ): void;
+  setUserAgent(userAgent: string): void;
+}
+
+export interface ShellPort {
+  openExternal(url: string): Promise<void>;
 }
 
 export interface SessionPort {
-  /** Opaque Electron session handle for a persist: partition. */
-  fromPartition(partition: string): unknown;
+  /** Electron session for a persist: partition, as a structural view. */
+  fromPartition(partition: string): SessionLike;
 }
 
 /** IPC registration port: production wraps Electron ipcMain.handle. */
@@ -29,6 +70,7 @@ export interface IpcMainPort {
 
 /** Minimal window handle the rest of main is allowed to touch. */
 export interface WindowHandle {
+  readonly contents: ContentsLike;
   loadURL(url: string): Promise<void>;
   loadFile(path: string): Promise<void>;
   onClosed(cb: () => void): void;
