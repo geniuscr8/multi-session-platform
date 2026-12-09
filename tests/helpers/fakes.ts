@@ -1,0 +1,235 @@
+import type {
+  AppPort,
+  ClipboardPort,
+  ClockPort,
+  FileSystemPort,
+  PowerPort,
+  RandomSource,
+  SessionPort,
+  WindowFactoryPort,
+  WindowHandle,
+} from '../../src/main/platform/types.js';
+
+/** In-memory fakes for the platform ports (plan Phase 2). */
+
+export class FakeApp implements AppPort {
+  version = '0.1.0-test';
+  userDataPath = '/fake/userData';
+  ready = Promise.resolve();
+  quitCalls = 0;
+  private closedCb: (() => void) | null = null;
+  private activateCb: (() => void) | null = null;
+
+  getVersion(): string {
+    return this.version;
+  }
+  getUserDataPath(): string {
+    return this.userDataPath;
+  }
+  isPackaged(): boolean {
+    return false;
+  }
+  quit(): void {
+    this.quitCalls += 1;
+  }
+  whenReady(): Promise<void> {
+    return this.ready;
+  }
+  onWindowAllClosed(cb: () => void): void {
+    this.closedCb = cb;
+  }
+  onActivate(cb: () => void): void {
+    this.activateCb = cb;
+  }
+  emitWindowAllClosed(): void {
+    this.closedCb?.();
+  }
+  emitActivate(): void {
+    this.activateCb?.();
+  }
+}
+
+export class FakeSession implements SessionPort {
+  fromPartition(partition: string): unknown {
+    return { partition };
+  }
+}
+
+export class FakeWindow implements WindowHandle {
+  loadedUrl: string | null = null;
+  loadedFile: string | null = null;
+  focused = false;
+  shown = false;
+  closed = false;
+  constructor(public options: { width: number; height: number; title: string; preloadPath?: string; partition?: string; show?: boolean }) {}
+  loadURL(url: string): Promise<void> {
+    this.loadedUrl = url;
+    return Promise.resolve();
+  }
+  loadFile(path: string): Promise<void> {
+    this.loadedFile = path;
+    return Promise.resolve();
+  }
+  onClosed(cb: () => void): void {
+    this.closeCallbacks.push(cb);
+  }
+  closeCallbacks: Array<() => void> = [];
+  focus(): void {
+    this.focused = true;
+  }
+  isDestroyed(): boolean {
+    return this.closed;
+  }
+  show(): void {
+    this.shown = true;
+  }
+  hide(): void {
+    this.shown = false;
+  }
+  close(): void {
+    this.closed = true;
+    for (const cb of this.closeCallbacks) cb();
+  }
+  webContentsId(): number {
+    return 1;
+  }
+}
+
+export class FakeWindowFactory implements WindowFactoryPort {
+  created: FakeWindow[] = [];
+  create(options: FakeWindow['options']): FakeWindow {
+    const win = new FakeWindow(options);
+    this.created.push(win);
+    return win;
+  }
+}
+
+export class FakeClipboard implements ClipboardPort {
+  text = '';
+  writeText(text: string): Promise<void> {
+    this.text = text;
+    return Promise.resolve();
+  }
+  readText(): Promise<string> {
+    return Promise.resolve(this.text);
+  }
+}
+
+export class FakePower implements PowerPort {
+  idleSeconds = 0;
+  getIdleTimeSeconds(): number {
+    return this.idleSeconds;
+  }
+  onSuspend(_cb: () => void): void {}
+  onResume(_cb: () => void): void {}
+}
+
+export class FakeFileSystem implements FileSystemPort {
+  files = new Map<string, string>();
+  private counter = 0;
+  readText(path: string): Promise<string> {
+    const data = this.files.get(path);
+    if (data === undefined) return Promise.reject(new Error(`ENOENT ${path}`));
+    return Promise.resolve(data);
+  }
+  writeText(path: string, data: string): Promise<void> {
+    this.files.set(path, data);
+    return Promise.resolve();
+  }
+  appendText(path: string, data: string): Promise<void> {
+    this.files.set(path, (this.files.get(path) ?? '') + data);
+    return Promise.resolve();
+  }
+  fileSize(path: string): Promise<number> {
+    const data = this.files.get(path);
+    if (data === undefined) return Promise.reject(new Error(`ENOENT ${path}`));
+    return Promise.resolve(new TextEncoder().encode(data).length);
+  }
+  rename(from: string, to: string): Promise<void> {
+    const data = this.files.get(from);
+    if (data === undefined) return Promise.reject(new Error(`ENOENT ${from}`));
+    this.files.delete(from);
+    this.files.set(to, data);
+    return Promise.resolve();
+  }
+  mkdir(_path: string): Promise<void> {
+    return Promise.resolve();
+  }
+  exists(path: string): Promise<boolean> {
+    return Promise.resolve(this.files.has(path));
+  }
+  remove(path: string): Promise<void> {
+    this.files.delete(path);
+    return Promise.resolve();
+  }
+  removeRecursive(path: string): Promise<void> {
+    for (const key of [...this.files.keys()]) {
+      if (key === path || key.startsWith(`${path}/`)) this.files.delete(key);
+    }
+    return Promise.resolve();
+  }
+  readdir(path: string): Promise<string[]> {
+    const prefix = path.endsWith('/') ? path : `${path}/`;
+    const names = new Set<string>();
+    for (const key of this.files.keys()) {
+      if (key.startsWith(prefix)) {
+        const rest = key.slice(prefix.length);
+        const name = rest.split('/')[0];
+        if (name !== undefined && name !== '') names.add(name);
+      }
+    }
+    return Promise.resolve([...names]);
+  }
+  syncFile(_path: string): Promise<void> {
+    return Promise.resolve();
+  }
+  /** Deterministic fill for tests that need unique temp names. */
+  nextCounter(): number {
+    this.counter += 1;
+    return this.counter;
+  }
+}
+
+export class FakeRandom implements RandomSource {
+  private counter = 0;
+  constructor(private readonly fillByte = 0xab) {}
+  bytes(count: number): Uint8Array {
+    this.counter += 1;
+    const out = new Uint8Array(count).fill(this.fillByte);
+    if (count > 0) {
+      out[0] = this.counter & 0xff;
+    }
+    return out;
+  }
+}
+
+export class FakeClock implements ClockPort {
+  current = new Date('2026-01-01T00:00:00.000Z');
+  private mono = 0;
+  now(): Date {
+    return new Date(this.current.getTime());
+  }
+  nowIso(): string {
+    return this.current.toISOString();
+  }
+  monotonicMs(): number {
+    this.mono += 1000;
+    return this.mono;
+  }
+  advance(ms: number): void {
+    this.current = new Date(this.current.getTime() + ms);
+  }
+}
+
+export function makeFakes() {
+  return {
+    app: new FakeApp(),
+    session: new FakeSession(),
+    windowFactory: new FakeWindowFactory(),
+    clipboard: new FakeClipboard(),
+    power: new FakePower(),
+    fs: new FakeFileSystem(),
+    random: new FakeRandom(),
+    clock: new FakeClock(),
+  };
+}

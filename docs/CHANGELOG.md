@@ -11,3 +11,6 @@
 
 ### Added
 - Phase 1: environment and repository setup (starter files from plan §13; D-01 resolved to Node 26 LTS, D-02 keytar verification recorded).
+- Phase 2: electron-vite + Preact + strict TypeScript scaffold; platform ports and fakes; minimal typed preload; dashboard with strict CSP; Vitest projects and Playwright smoke test; `electron-vite build` verified.
+- Phase 3: storage layer (atomic writes, JSON stores with `.bak` rotation and RECOVERY_REQUIRED handling, validators, partition keys, migrations, logger, paths); 20-account persistence, corruption recovery, and config rejection covered by integration tests.
+- Phase 4: typed IPC bridge (full channel contract, per-channel validators, uniform IpcResult, error map, preload surface, audit hook seams); every contract channel has a handler (real or `FEATURE_NOT_READY` stub).

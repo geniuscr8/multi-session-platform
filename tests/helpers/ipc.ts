@@ -1,0 +1,83 @@
+import { createAccountsStore } from '../../src/main/accounts/store.js';
+import { createGroupStore } from '../../src/main/accounts/groupStore.js';
+import { createConfigStore } from '../../src/main/accounts/configStore.js';
+import { registerIpcHandlers } from '../../src/main/ipc/index.js';
+import type { AuditHook } from '../../src/main/ipc/handler.js';
+import type { IpcMainPort } from '../../src/main/platform/types.js';
+import type { ChannelId, ResponseMap } from '../../src/shared/ipc-contract.js';
+import type { IpcResult } from '../../src/shared/types.js';
+import { FakeApp } from './fakes.js';
+import { makeStorageContext } from './storage.js';
+
+/** In-memory ipcMain capturing registered handlers. */
+export class FakeIpcMain implements IpcMainPort {
+  readonly handlers = new Map<
+    string,
+    (event: unknown, payload: unknown) => Promise<unknown>
+  >();
+
+  handle(
+    channel: string,
+    listener: (event: unknown, payload: unknown) => Promise<unknown>,
+  ): void {
+    this.handlers.set(channel, listener);
+  }
+
+  async invoke<C extends ChannelId>(
+    channel: C,
+    payload: unknown,
+  ): Promise<IpcResult<ResponseMap[C]>> {
+    const handler = this.handlers.get(channel);
+    if (handler === undefined) throw new Error(`no handler registered for ${channel}`);
+    return (await handler(undefined, payload)) as IpcResult<ResponseMap[C]>;
+  }
+}
+
+export interface AuditCall {
+  type: string;
+  subjectId: string | null;
+  detail: Record<string, string | number | boolean>;
+}
+
+export class RecordingAudit implements AuditHook {
+  readonly calls: AuditCall[] = [];
+  record(
+    type: string,
+    subjectId: string | null,
+    detail: Record<string, string | number | boolean>,
+  ): void {
+    this.calls.push({ type, subjectId, detail });
+  }
+}
+
+/** Full IPC stack over fake platform ports (Phase 4 integration tests). */
+export function makeIpcHarness() {
+  const ctx = makeStorageContext();
+  const app = new FakeApp();
+  const accounts = createAccountsStore({
+    fs: ctx.fs,
+    clock: ctx.clock,
+    logger: ctx.logger,
+    recovery: ctx.recovery,
+    paths: ctx.paths,
+    random: ctx.random,
+  });
+  const groups = createGroupStore({
+    fs: ctx.fs,
+    clock: ctx.clock,
+    logger: ctx.logger,
+    recovery: ctx.recovery,
+    paths: ctx.paths,
+  });
+  const config = createConfigStore({
+    fs: ctx.fs,
+    clock: ctx.clock,
+    logger: ctx.logger,
+    recovery: ctx.recovery,
+    paths: ctx.paths,
+  });
+  const audit = new RecordingAudit();
+  const ipc = new FakeIpcMain();
+  registerIpcHandlers({ ipc, app, paths: ctx.paths, accounts, groups, config, audit });
+  return { ipc, app, audit, ctx, accounts, groups, config };
+}

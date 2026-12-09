@@ -1,0 +1,52 @@
+import type { AccountsStore } from '../accounts/store.js';
+import type { ConfigStore } from '../accounts/configStore.js';
+import type { GroupStore } from '../accounts/groupStore.js';
+import type { AppPort, IpcMainPort } from '../platform/types.js';
+import type { AppPaths } from '../system/paths.js';
+import { registerAccountsChannels } from './channels/accounts.js';
+import { registerAppChannels } from './channels/app.js';
+import { registerAuditChannels } from './channels/audit.js';
+import { registerBackupChannels } from './channels/backup.js';
+import { registerDiagnosticsChannels } from './channels/diagnostics.js';
+import { registerGroupsChannels } from './channels/groups.js';
+import { registerIntegrityChannels } from './channels/integrity.js';
+import { registerLockChannels } from './channels/lock.js';
+import { registerRecoveryChannels } from './channels/recovery.js';
+import { registerSessionsChannels } from './channels/sessions.js';
+import { registerSettingsChannels } from './channels/settings.js';
+import { registerTemplatesChannels } from './channels/templates.js';
+import { registerUpdateChannels } from './channels/update.js';
+import { registerWorkspacesChannels } from './channels/workspaces.js';
+import { mapError } from './errorMap.js';
+import { createHandler, type AuditHook } from './handler.js';
+import { validators } from './validators.js';
+
+export interface IpcDependencies {
+  ipc: IpcMainPort;
+  app: AppPort;
+  paths: AppPaths;
+  accounts: AccountsStore;
+  groups: GroupStore;
+  config: ConfigStore;
+  audit: AuditHook;
+}
+
+/** Register every channel once, on app ready (plan Phase 4). */
+export function registerIpcHandlers(deps: IpcDependencies): void {
+  const handle = createHandler({ ipc: deps.ipc, validators, errorMap: mapError });
+
+  registerAppChannels(handle, { app: deps.app, paths: deps.paths });
+  registerAccountsChannels(handle, { accounts: deps.accounts, audit: deps.audit });
+  registerGroupsChannels(handle, { groups: deps.groups });
+  registerSettingsChannels(handle, { config: deps.config, audit: deps.audit });
+  registerLockChannels(handle);
+  registerSessionsChannels(handle);
+  registerAuditChannels(handle);
+  registerBackupChannels(handle);
+  registerDiagnosticsChannels(handle);
+  registerIntegrityChannels(handle);
+  registerTemplatesChannels(handle);
+  registerWorkspacesChannels(handle);
+  registerUpdateChannels(handle);
+  registerRecoveryChannels(handle);
+}

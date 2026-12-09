@@ -1,0 +1,201 @@
+import type { ErrorCode } from '../../shared/errorCodes.js';
+import type { AccountPatch } from '../../shared/types.js';
+import type { ChannelId } from '../../shared/ipc-contract.js';
+import { isRecord } from '../accounts/validation.js';
+import type { Validator, ValidatorMap } from './handler.js';
+
+/**
+ * One validator per channel (plan §7.6). Extra keys are rejected.
+ * Stub channels accept any payload until their phase defines the model.
+ */
+type Rec = Record<string, unknown>;
+
+const invalid = (): { ok: false; code: ErrorCode } => ({
+  ok: false,
+  code: 'IPC_PAYLOAD_INVALID',
+});
+
+function keysOk(payload: unknown, required: readonly string[], optional: readonly string[] = []): Rec | null {
+  if (!isRecord(payload)) return null;
+  const allowed = new Set([...required, ...optional]);
+  for (const key of Object.keys(payload)) {
+    if (!allowed.has(key)) return null;
+  }
+  for (const key of required) {
+    if (!(key in payload)) return null;
+  }
+  return payload;
+}
+
+const emptyPayload = <C extends ChannelId>(): Validator<C> => (payload) => {
+  if (payload !== undefined && (!isRecord(payload) || Object.keys(payload).length !== 0)) {
+    return invalid();
+  }
+  return { ok: true, value: {} as never };
+};
+
+const validateId = (payload: unknown): { ok: true; value: { id: string } } | { ok: false; code: ErrorCode } => {
+  const rec = keysOk(payload, ['id']);
+  if (rec === null || typeof rec['id'] !== 'string') return invalid();
+  return { ok: true, value: { id: rec['id'] } };
+};
+
+const PATCH_KEYS: ReadonlySet<string> = new Set<keyof AccountPatch>([
+  'label',
+  'url',
+  'group',
+  'tags',
+  'notes',
+  'pinned',
+  'userAgent',
+  'adblockEnabled',
+  'healthCheckExempt',
+  'email',
+  'windowState',
+  'healthStatus',
+  'lastVerifiedAt',
+  'lastOpenedAt',
+]);
+
+/** TODO(Phases 6–33): replace with the real request model in that phase. */
+const stubValidator = <C extends ChannelId>(): Validator<C> => () => ({
+  ok: true,
+  value: {} as never,
+});
+
+export const validators: ValidatorMap = {
+  // app
+  'app:getVersion': emptyPayload(),
+  'app:getPaths': emptyPayload(),
+  'app:quit': emptyPayload(),
+  'app:wipeAll': stubValidator(),
+  // lock
+  'lock:status': stubValidator(),
+  'lock:setup': stubValidator(),
+  'lock:unlock': stubValidator(),
+  'lock:lock': stubValidator(),
+  'lock:changePassword': stubValidator(),
+  // accounts
+  'accounts:list': emptyPayload(),
+  'accounts:get': validateId,
+  'accounts:add': (payload) => {
+    const rec = keysOk(payload, ['label', 'url'], ['id', 'group']);
+    if (rec === null) return invalid();
+    const label = rec['label'];
+    const url = rec['url'];
+    const id = rec['id'];
+    const group = rec['group'];
+    if (typeof label !== 'string' || typeof url !== 'string') return invalid();
+    if (id !== undefined && typeof id !== 'string') return invalid();
+    if (group !== undefined && group !== null && typeof group !== 'string') return invalid();
+    return {
+      ok: true,
+      value: {
+        label,
+        url,
+        ...(id !== undefined ? { id } : {}),
+        ...(group !== undefined ? { group } : {}),
+      },
+    };
+  },
+  'accounts:update': (payload) => {
+    const rec = keysOk(payload, ['id', 'patch']);
+    if (rec === null || typeof rec['id'] !== 'string' || !isRecord(rec['patch'])) return invalid();
+    for (const key of Object.keys(rec['patch'])) {
+      if (!PATCH_KEYS.has(key)) return invalid();
+    }
+    return { ok: true, value: { id: rec['id'], patch: rec['patch'] } };
+  },
+  'accounts:remove': (payload) => {
+    const rec = keysOk(payload, ['id'], ['removePartition']);
+    if (rec === null || typeof rec['id'] !== 'string') return invalid();
+    const removePartition = rec['removePartition'];
+    if (removePartition !== undefined && typeof removePartition !== 'boolean') return invalid();
+    return {
+      ok: true,
+      value: { id: rec['id'], ...(removePartition !== undefined ? { removePartition } : {}) },
+    };
+  },
+  'accounts:reorder': (payload) => {
+    const rec = keysOk(payload, ['ids']);
+    if (rec === null || !Array.isArray(rec['ids'])) return invalid();
+    const ids = rec['ids'];
+    if (!ids.every((id): id is string => typeof id === 'string')) return invalid();
+    return { ok: true, value: { ids } };
+  },
+  'accounts:open': stubValidator(),
+  // groups
+  'groups:list': emptyPayload(),
+  'groups:add': (payload) => {
+    const rec = keysOk(payload, ['id', 'label', 'color']);
+    if (
+      rec === null ||
+      typeof rec['id'] !== 'string' ||
+      typeof rec['label'] !== 'string' ||
+      typeof rec['color'] !== 'string'
+    ) {
+      return invalid();
+    }
+    return { ok: true, value: { id: rec['id'], label: rec['label'], color: rec['color'] } };
+  },
+  'groups:update': (payload) => {
+    const rec = keysOk(payload, ['id', 'patch']);
+    if (rec === null || typeof rec['id'] !== 'string' || !isRecord(rec['patch'])) return invalid();
+    const patch: { label?: string; color?: string } = {};
+    for (const [key, value] of Object.entries(rec['patch'])) {
+      if (key !== 'label' && key !== 'color') return invalid();
+      if (typeof value !== 'string') return invalid();
+      patch[key] = value;
+    }
+    return { ok: true, value: { id: rec['id'], patch } };
+  },
+  'groups:remove': (payload) => {
+    const result = validateId(payload);
+    return result;
+  },
+  // settings
+  'settings:get': emptyPayload(),
+  'settings:set': (payload) => {
+    const rec = keysOk(payload, ['patch']);
+    if (rec === null || !isRecord(rec['patch'])) return invalid();
+    return { ok: true, value: { patch: rec['patch'] } };
+  },
+  'settings:reset': emptyPayload(),
+  // stubs
+  'sessions:status': stubValidator(),
+  'sessions:checkNow': stubValidator(),
+  'sessions:clear': stubValidator(),
+  'sessions:listOpen': stubValidator(),
+  'sessions:closeWindow': stubValidator(),
+  'audit:list': stubValidator(),
+  'audit:export': stubValidator(),
+  'audit:verify': stubValidator(),
+  'backup:list': stubValidator(),
+  'backup:create': stubValidator(),
+  'backup:verify': stubValidator(),
+  'backup:restore': stubValidator(),
+  'backup:delete': stubValidator(),
+  'diagnostics:snapshot': stubValidator(),
+  'integrity:run': stubValidator(),
+  'integrity:cleanOrphans': stubValidator(),
+  'integrity:report': stubValidator(),
+  'templates:list': stubValidator(),
+  'templates:add': stubValidator(),
+  'templates:update': stubValidator(),
+  'templates:remove': stubValidator(),
+  'templates:apply': stubValidator(),
+  'workspaces:list': stubValidator(),
+  'workspaces:save': stubValidator(),
+  'workspaces:open': stubValidator(),
+  'workspaces:update': stubValidator(),
+  'workspaces:remove': stubValidator(),
+  'update:status': stubValidator(),
+  'update:check': stubValidator(),
+  'update:install': stubValidator(),
+  'update:skipVersion': stubValidator(),
+  'recovery:crashHistory': stubValidator(),
+  'recovery:reopenLastSession': stubValidator(),
+  'recovery:rollback': stubValidator(),
+  'recovery:repairStore': stubValidator(),
+  'recovery:resetStore': stubValidator(),
+};

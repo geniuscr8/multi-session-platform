@@ -1,0 +1,276 @@
+import type {
+  Account,
+  AccountPatch,
+  AppPathsInfo,
+  AppVersionInfo,
+  Config,
+  Group,
+  NotificationEvent,
+} from './types.js';
+
+/**
+ * IPC channel contract (plan §7.6). Single source for channel names;
+ * RequestMap/ResponseMap are the compile-time payload contract validated
+ * in main by ipc/validators.ts.
+ */
+export const CHANNELS = {
+  app: {
+    getVersion: 'app:getVersion',
+    getPaths: 'app:getPaths',
+    quit: 'app:quit',
+    wipeAll: 'app:wipeAll',
+  },
+  lock: {
+    status: 'lock:status',
+    setup: 'lock:setup',
+    unlock: 'lock:unlock',
+    lock: 'lock:lock',
+    changePassword: 'lock:changePassword',
+  },
+  accounts: {
+    list: 'accounts:list',
+    get: 'accounts:get',
+    add: 'accounts:add',
+    update: 'accounts:update',
+    remove: 'accounts:remove',
+    reorder: 'accounts:reorder',
+    open: 'accounts:open',
+  },
+  groups: {
+    list: 'groups:list',
+    add: 'groups:add',
+    update: 'groups:update',
+    remove: 'groups:remove',
+  },
+  sessions: {
+    status: 'sessions:status',
+    checkNow: 'sessions:checkNow',
+    clear: 'sessions:clear',
+    listOpen: 'sessions:listOpen',
+    closeWindow: 'sessions:closeWindow',
+  },
+  settings: {
+    get: 'settings:get',
+    set: 'settings:set',
+    reset: 'settings:reset',
+  },
+  audit: {
+    list: 'audit:list',
+    export: 'audit:export',
+    verify: 'audit:verify',
+  },
+  backup: {
+    list: 'backup:list',
+    create: 'backup:create',
+    verify: 'backup:verify',
+    restore: 'backup:restore',
+    delete: 'backup:delete',
+  },
+  diagnostics: {
+    snapshot: 'diagnostics:snapshot',
+  },
+  integrity: {
+    run: 'integrity:run',
+    cleanOrphans: 'integrity:cleanOrphans',
+    report: 'integrity:report',
+  },
+  templates: {
+    list: 'templates:list',
+    add: 'templates:add',
+    update: 'templates:update',
+    remove: 'templates:remove',
+    apply: 'templates:apply',
+  },
+  workspaces: {
+    list: 'workspaces:list',
+    save: 'workspaces:save',
+    open: 'workspaces:open',
+    update: 'workspaces:update',
+    remove: 'workspaces:remove',
+  },
+  update: {
+    status: 'update:status',
+    check: 'update:check',
+    install: 'update:install',
+    skipVersion: 'update:skipVersion',
+  },
+  recovery: {
+    crashHistory: 'recovery:crashHistory',
+    reopenLastSession: 'recovery:reopenLastSession',
+    rollback: 'recovery:rollback',
+    repairStore: 'recovery:repairStore',
+    resetStore: 'recovery:resetStore',
+  },
+  notifications: {
+    /** main → renderer, one-way. */
+    event: 'notifications:event',
+  },
+} as const;
+
+/**
+ * Placeholder request/response for channels whose models arrive with their
+ * phase. TODO(Phases 6–33): replace with the real model in the shipping phase.
+ */
+export type StubRequest = Record<string, unknown>;
+export type StubResponse = null;
+
+export interface RequestMap {
+  // app
+  'app:getVersion': Record<string, never>;
+  'app:getPaths': Record<string, never>;
+  'app:quit': Record<string, never>;
+  'app:wipeAll': { confirm: string };
+  // lock
+  'lock:status': StubRequest;
+  'lock:setup': { password: string };
+  'lock:unlock': { password: string };
+  'lock:lock': StubRequest;
+  'lock:changePassword': { oldPassword: string; newPassword: string };
+  // accounts
+  'accounts:list': Record<string, never>;
+  'accounts:get': { id: string };
+  'accounts:add': { id?: string; label: string; url: string; group?: string | null };
+  'accounts:update': { id: string; patch: AccountPatch };
+  'accounts:remove': { id: string; removePartition?: boolean };
+  'accounts:reorder': { ids: string[] };
+  'accounts:open': { id: string };
+  // groups
+  'groups:list': Record<string, never>;
+  'groups:add': { id: string; label: string; color: string };
+  'groups:update': { id: string; patch: { label?: string; color?: string } };
+  'groups:remove': { id: string };
+  // sessions
+  'sessions:status': { id: string };
+  'sessions:checkNow': { id: string };
+  'sessions:clear': { id: string };
+  'sessions:listOpen': Record<string, never>;
+  'sessions:closeWindow': { id: string };
+  // settings
+  'settings:get': Record<string, never>;
+  'settings:set': { patch: Partial<Config> };
+  'settings:reset': Record<string, never>;
+  // audit
+  'audit:list': StubRequest;
+  'audit:export': StubRequest;
+  'audit:verify': StubRequest;
+  // backup
+  'backup:list': StubRequest;
+  'backup:create': StubRequest;
+  'backup:verify': StubRequest;
+  'backup:restore': StubRequest;
+  'backup:delete': StubRequest;
+  // diagnostics
+  'diagnostics:snapshot': StubRequest;
+  // integrity
+  'integrity:run': StubRequest;
+  'integrity:cleanOrphans': StubRequest;
+  'integrity:report': StubRequest;
+  // templates
+  'templates:list': StubRequest;
+  'templates:add': StubRequest;
+  'templates:update': StubRequest;
+  'templates:remove': StubRequest;
+  'templates:apply': StubRequest;
+  // workspaces
+  'workspaces:list': StubRequest;
+  'workspaces:save': StubRequest;
+  'workspaces:open': StubRequest;
+  'workspaces:update': StubRequest;
+  'workspaces:remove': StubRequest;
+  // update
+  'update:status': StubRequest;
+  'update:check': StubRequest;
+  'update:install': StubRequest;
+  'update:skipVersion': StubRequest;
+  // recovery
+  'recovery:crashHistory': StubRequest;
+  'recovery:reopenLastSession': StubRequest;
+  'recovery:rollback': StubRequest;
+  'recovery:repairStore': StubRequest;
+  'recovery:resetStore': StubRequest;
+}
+
+export interface ResponseMap {
+  // app
+  'app:getVersion': AppVersionInfo;
+  'app:getPaths': AppPathsInfo;
+  'app:quit': null;
+  'app:wipeAll': StubResponse;
+  // lock
+  'lock:status': StubResponse;
+  'lock:setup': StubResponse;
+  'lock:unlock': StubResponse;
+  'lock:lock': StubResponse;
+  'lock:changePassword': StubResponse;
+  // accounts
+  'accounts:list': Account[];
+  'accounts:get': Account;
+  'accounts:add': Account;
+  'accounts:update': Account;
+  'accounts:remove': null;
+  'accounts:reorder': null;
+  'accounts:open': StubResponse;
+  // groups
+  'groups:list': Group[];
+  'groups:add': Group;
+  'groups:update': Group;
+  'groups:remove': null;
+  // sessions
+  'sessions:status': StubResponse;
+  'sessions:checkNow': StubResponse;
+  'sessions:clear': StubResponse;
+  'sessions:listOpen': StubResponse;
+  'sessions:closeWindow': StubResponse;
+  // settings
+  'settings:get': Config;
+  'settings:set': Config;
+  'settings:reset': Config;
+  // audit
+  'audit:list': StubResponse;
+  'audit:export': StubResponse;
+  'audit:verify': StubResponse;
+  // backup
+  'backup:list': StubResponse;
+  'backup:create': StubResponse;
+  'backup:verify': StubResponse;
+  'backup:restore': StubResponse;
+  'backup:delete': StubResponse;
+  // diagnostics
+  'diagnostics:snapshot': StubResponse;
+  // integrity
+  'integrity:run': StubResponse;
+  'integrity:cleanOrphans': StubResponse;
+  'integrity:report': StubResponse;
+  // templates
+  'templates:list': StubResponse;
+  'templates:add': StubResponse;
+  'templates:update': StubResponse;
+  'templates:remove': StubResponse;
+  'templates:apply': StubResponse;
+  // workspaces
+  'workspaces:list': StubResponse;
+  'workspaces:save': StubResponse;
+  'workspaces:open': StubResponse;
+  'workspaces:update': StubResponse;
+  'workspaces:remove': StubResponse;
+  // update
+  'update:status': StubResponse;
+  'update:check': StubResponse;
+  'update:install': StubResponse;
+  'update:skipVersion': StubResponse;
+  // recovery
+  'recovery:crashHistory': StubResponse;
+  'recovery:reopenLastSession': StubResponse;
+  'recovery:rollback': StubResponse;
+  'recovery:repairStore': StubResponse;
+  'recovery:resetStore': StubResponse;
+}
+
+/** Every channel id, as a union of string literals. */
+export type ChannelId = keyof RequestMap;
+
+export type RequestOf<C extends ChannelId> = RequestMap[C];
+export type ResponseOf<C extends ChannelId> = ResponseMap[C];
+
+/** One-way main → renderer event payload (plan §7.6). */
+export type NotificationPayload = NotificationEvent;

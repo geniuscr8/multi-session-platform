@@ -26,3 +26,21 @@
   (Phase 1 was authored on Android ARM64 for expediency); `dev`, Playwright
   e2e, and packaging must be validated on real Windows/macOS/Linux desktops
   or CI runners for those OSes.
+
+## Phase 2–4 decisions (2026-12-09)
+
+- **TypeScript pinned to 6.0.3**, not 7.x: `typescript-eslint@8.75.0`
+  declares a peer range of `>=4.8.4 <6.1.0`. Revisit when typescript-eslint
+  supports TypeScript 7; never force-install past a peer range.
+- **ESLint flat config** (`eslint.config.mjs`) supersedes the §13
+  `.eslintrc.cjs` placeholder: ESLint 10 no longer supports eslintrc.
+  Same rules as the plan (type-checked recommended set, `no-explicit-any`,
+  `no-floating-promises`, `consistent-type-imports`, `no-restricted-imports`
+  architecture boundaries).
+- **Authoring-host verification note:** the Android host cannot run
+  Electron, and native Node bindings cannot be loaded from the `noexec`
+  shared-storage workspace. Typecheck, lint, unit/integration tests, and
+  `electron-vite build` are therefore executed in an internal-storage
+  sandbox copy; Playwright e2e and packaging remain desktop/CI gates.
+- **Phase 2–4 committed together** (continuous-execution mode, no
+  per-phase stops), each phase's gates reported individually.

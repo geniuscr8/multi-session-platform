@@ -1,0 +1,217 @@
+import type { ErrorCode } from './errorCodes.js';
+
+/** Uniform IPC result envelope (plan §7.6). */
+export type IpcResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; error: { code: ErrorCode; message: string; retryable: boolean } };
+
+export interface AppVersionInfo {
+  version: string;
+  electron: string;
+  node: string;
+}
+
+/** Paths exposed to the UI (never secrets). */
+export interface AppPathsInfo {
+  dataDir: string;
+  logsDir: string;
+  backupsDir: string;
+}
+
+export type HealthStatus = 'unknown' | 'healthy' | 'expired' | 'error';
+
+/** Account window geometry (plan §7.2). */
+export interface WindowState {
+  x: number;
+  y: number;
+  width: number; // >= 400
+  height: number; // >= 300
+  maximized: boolean;
+  zoomLevel: number; // -5..+5
+}
+
+/** Account model (plan §7.1). partition = `persist:${partitionKey}`. */
+export interface Account {
+  id: string;
+  partitionKey: string;
+  label: string;
+  url: string;
+  group: string | null;
+  tags: string[];
+  notes: string | null;
+  pinned: boolean;
+  sortOrder: number;
+  userAgent: string | null;
+  adblockEnabled: boolean;
+  healthCheckExempt: boolean;
+  email: string | null;
+  windowState: WindowState | null;
+  healthStatus: HealthStatus;
+  lastVerifiedAt: string | null;
+  lastOpenedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  schemaVersion: 1;
+}
+
+/** Mutable account fields; identity fields are immutable (plan §7.1). */
+export type AccountPatch = Partial<
+  Pick<
+    Account,
+    | 'label'
+    | 'url'
+    | 'group'
+    | 'tags'
+    | 'notes'
+    | 'pinned'
+    | 'userAgent'
+    | 'adblockEnabled'
+    | 'healthCheckExempt'
+    | 'email'
+    | 'windowState'
+    | 'healthStatus'
+    | 'lastVerifiedAt'
+    | 'lastOpenedAt'
+  >
+>;
+
+/** Group model (plan §7.3). */
+export interface Group {
+  id: string;
+  label: string;
+  color: string;
+  sortOrder: number;
+  createdAt: string;
+  schemaVersion: 1;
+}
+
+/** Application settings (plan §7.8, schemaVersion 3). */
+export interface Config {
+  theme: 'dark' | 'light' | 'high-contrast' | 'system';
+  accentColor: string;
+  fontSize: 'sm' | 'md' | 'lg';
+  reducedMotion: boolean;
+  viewMode: 'grid' | 'list';
+  sidebarCollapsed: boolean;
+  autoLockMinutes: number;
+  lockOnSleep: boolean;
+  lockOnTray: boolean;
+  closeToTray: boolean;
+  launchAtLogin: boolean;
+  defaultUserAgent: string | null;
+  healthCheckMinutes: number;
+  backupEnabled: boolean;
+  backupIntervalHours: number;
+  backupRetention: number;
+  notificationsEnabled: boolean;
+  notificationTypes: {
+    sessionExpired: boolean;
+    backupFailed: boolean;
+    updateAvailable: boolean;
+  };
+  hotkeys: {
+    openDashboard: string;
+    openPalette: string;
+  };
+  telemetryEnabled: false;
+  allowExternalBrowserForPopups: boolean;
+  confirmLargeBulkOpen: boolean;
+  updateChannel: 'latest' | 'beta';
+  updateCheckHours: number;
+  skippedVersions: string[];
+  auditRetentionDays: number;
+  auditMaxEntries: number;
+  adblockGlobalEnabled: boolean;
+  faviconsEnabled: boolean;
+  crashDumpsEnabled: boolean;
+  schemaVersion: 3;
+}
+
+/** Defaults for Config (plan §7.8). */
+export function defaultConfig(): Config {
+  return {
+    theme: 'dark',
+    accentColor: '#6c8cff',
+    fontSize: 'md',
+    reducedMotion: false,
+    viewMode: 'grid',
+    sidebarCollapsed: false,
+    autoLockMinutes: 15,
+    lockOnSleep: true,
+    lockOnTray: false,
+    closeToTray: true,
+    launchAtLogin: false,
+    defaultUserAgent: null,
+    healthCheckMinutes: 240,
+    backupEnabled: true,
+    backupIntervalHours: 24,
+    backupRetention: 14,
+    notificationsEnabled: true,
+    notificationTypes: { sessionExpired: true, backupFailed: true, updateAvailable: true },
+    hotkeys: { openDashboard: 'Control+Alt+M', openPalette: 'Control+Alt+K' },
+    telemetryEnabled: false,
+    allowExternalBrowserForPopups: true,
+    confirmLargeBulkOpen: true,
+    updateChannel: 'latest',
+    updateCheckHours: 6,
+    skippedVersions: [],
+    auditRetentionDays: 365,
+    auditMaxEntries: 10000,
+    adblockGlobalEnabled: false,
+    faviconsEnabled: true,
+    crashDumpsEnabled: false,
+    schemaVersion: 3,
+  };
+}
+
+/** One-way main → renderer event (plan §7.6 notifications:event). */
+export interface NotificationEvent {
+  type: string;
+  title: string;
+  body: string;
+  at: string;
+}
+
+/**
+ * The typed preload surface exposed to the dashboard renderer.
+ * Namespaces are added by the phase that ships them (plan §7.6); Phase 4
+ * exposes app, accounts, groups, settings, and notifications.
+ */
+export interface Api {
+  app: {
+    getVersion: () => Promise<IpcResult<AppVersionInfo>>;
+    getPaths: () => Promise<IpcResult<AppPathsInfo>>;
+    quit: () => Promise<IpcResult<null>>;
+  };
+  accounts: {
+    list: () => Promise<IpcResult<Account[]>>;
+    get: (id: string) => Promise<IpcResult<Account>>;
+    add: (input: {
+      id?: string;
+      label: string;
+      url: string;
+      group?: string | null;
+    }) => Promise<IpcResult<Account>>;
+    update: (id: string, patch: AccountPatch) => Promise<IpcResult<Account>>;
+    remove: (id: string) => Promise<IpcResult<null>>;
+    reorder: (ids: string[]) => Promise<IpcResult<null>>;
+  };
+  groups: {
+    list: () => Promise<IpcResult<Group[]>>;
+    add: (input: { id: string; label: string; color: string }) => Promise<IpcResult<Group>>;
+    update: (
+      id: string,
+      patch: { label?: string; color?: string },
+    ) => Promise<IpcResult<Group>>;
+    remove: (id: string) => Promise<IpcResult<null>>;
+  };
+  settings: {
+    get: () => Promise<IpcResult<Config>>;
+    set: (patch: Partial<Config>) => Promise<IpcResult<Config>>;
+    reset: () => Promise<IpcResult<Config>>;
+  };
+  notifications: {
+    /** Subscribe to main → renderer events; returns an unsubscribe function. */
+    on: (cb: (event: NotificationEvent) => void) => () => void;
+  };
+}

@@ -1,0 +1,55 @@
+import { contextBridge, ipcRenderer } from 'electron';
+import { CHANNELS } from '../shared/ipc-contract.js';
+import type { ChannelId, RequestMap, ResponseMap } from '../shared/ipc-contract.js';
+import type { Api, IpcResult, NotificationEvent } from '../shared/types.js';
+
+/**
+ * Capability boundary (plan §4.1): only named, typed operations.
+ * Never exposes ipcRenderer, Node globals, or raw Electron objects.
+ */
+function invoke<C extends ChannelId>(
+  channel: C,
+  payload: RequestMap[C],
+): Promise<IpcResult<ResponseMap[C]>> {
+  return ipcRenderer.invoke(channel, payload) as Promise<IpcResult<ResponseMap[C]>>;
+}
+
+const api: Api = {
+  app: {
+    getVersion: () => invoke(CHANNELS.app.getVersion, {}),
+    getPaths: () => invoke(CHANNELS.app.getPaths, {}),
+    quit: () => invoke(CHANNELS.app.quit, {}),
+  },
+  accounts: {
+    list: () => invoke(CHANNELS.accounts.list, {}),
+    get: (id) => invoke(CHANNELS.accounts.get, { id }),
+    add: (input) => invoke(CHANNELS.accounts.add, input),
+    update: (id, patch) => invoke(CHANNELS.accounts.update, { id, patch }),
+    remove: (id) => invoke(CHANNELS.accounts.remove, { id }),
+    reorder: (ids) => invoke(CHANNELS.accounts.reorder, { ids }),
+  },
+  groups: {
+    list: () => invoke(CHANNELS.groups.list, {}),
+    add: (input) => invoke(CHANNELS.groups.add, input),
+    update: (id, patch) => invoke(CHANNELS.groups.update, { id, patch }),
+    remove: (id) => invoke(CHANNELS.groups.remove, { id }),
+  },
+  settings: {
+    get: () => invoke(CHANNELS.settings.get, {}),
+    set: (patch) => invoke(CHANNELS.settings.set, { patch }),
+    reset: () => invoke(CHANNELS.settings.reset, {}),
+  },
+  notifications: {
+    on: (cb) => {
+      const listener = (_event: unknown, payload: NotificationEvent): void => {
+        cb(payload);
+      };
+      ipcRenderer.on(CHANNELS.notifications.event, listener);
+      return () => {
+        ipcRenderer.removeListener(CHANNELS.notifications.event, listener);
+      };
+    },
+  },
+};
+
+contextBridge.exposeInMainWorld('api', api);
