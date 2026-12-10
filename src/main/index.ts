@@ -8,10 +8,12 @@ import { createClock } from './platform/clock.js';
 import { createFileSystemAdapter } from './platform/fs.js';
 import { createIpcMainAdapter } from './platform/ipc.js';
 import { createRandomSource } from './platform/random.js';
+import { createSessionAdapter } from './platform/session.js';
 import { createShellAdapter } from './platform/shell.js';
 import { createWindowFactory } from './platform/windowFactory.js';
 import { noopAuditHook } from './ipc/handler.js';
 import { registerIpcHandlers } from './ipc/index.js';
+import { clearSession, closeAccountWindow, removeAccount } from './sessions/cleanup.js';
 import { createLogger } from './system/logger.js';
 import { createPaths } from './system/paths.js';
 import { openAccountWindow } from './windows/account.js';
@@ -101,6 +103,15 @@ void appAdapter.whenReady().then(async () => {
   const config = await configStore.get();
   const registry = new WindowRegistry();
   const shell = createShellAdapter();
+  const sessionPort = createSessionAdapter();
+  const cleanupDeps = {
+    registry,
+    sessionPort,
+    fs,
+    logger,
+    audit: noopAuditHook,
+    paths,
+  };
   const devUrl = process.env['ELECTRON_RENDERER_URL'];
   const loadFile = join(__dirname, '../renderer/index.html');
   dashboardDeps = { ...(devUrl !== undefined ? { devUrl } : {}), loadFile };
@@ -136,6 +147,13 @@ void appAdapter.whenReady().then(async () => {
           void accounts.update(id, { lastOpenedAt: clock.nowIso() });
         },
       }),
+    removeAccount: (account, removePartition) =>
+      removeAccount(account, removePartition, {
+        ...cleanupDeps,
+        removeFromStore: (id) => accounts.remove(id),
+      }),
+    clearSession: (account) => clearSession(account, cleanupDeps),
+    closeWindow: (id) => closeAccountWindow(id, cleanupDeps),
     // TODO(Phase 19): replace with the encrypted audit log.
     audit: noopAuditHook,
   });

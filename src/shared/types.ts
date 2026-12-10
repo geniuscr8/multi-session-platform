@@ -193,8 +193,14 @@ export interface Api {
       group?: string | null;
     }) => Promise<IpcResult<Account>>;
     update: (id: string, patch: AccountPatch) => Promise<IpcResult<Account>>;
-    remove: (id: string) => Promise<IpcResult<null>>;
+    open: (id: string) => Promise<IpcResult<{ windowId: string }>>;
+    remove: (id: string, removePartition?: boolean) => Promise<IpcResult<null>>;
     reorder: (ids: string[]) => Promise<IpcResult<null>>;
+  };
+  sessions: {
+    listOpen: () => Promise<IpcResult<string[]>>;
+    clear: (id: string) => Promise<IpcResult<null>>;
+    closeWindow: (id: string) => Promise<IpcResult<null>>;
   };
   groups: {
     list: () => Promise<IpcResult<Group[]>>;

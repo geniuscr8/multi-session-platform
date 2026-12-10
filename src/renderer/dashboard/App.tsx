@@ -1,7 +1,8 @@
-import { useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { ApiError, api } from './api.js';
 import { AccountCard } from './components/AccountCard.js';
 import { AddAccountModal, type AddAccountValues } from './components/AddAccountModal.js';
+import { ConfirmDialog } from './components/ConfirmDialog.js';
 import { EmptyState } from './components/EmptyState.js';
 import { Header } from './components/Header.js';
 import { Toast } from './components/Toast.js';
@@ -9,6 +10,10 @@ import { accountCount, accounts, addModalOpen, showToast } from './state.js';
 import type { Account } from '../../shared/types.js';
 
 export function App() {
+  const [pendingRemove, setPendingRemove] = useState<Account | null>(null);
+  const [alsoDeleteSession, setAlsoDeleteSession] = useState(false);
+  const [removing, setRemoving] = useState(false);
+
   useEffect(() => {
     api.accounts
       .list()
@@ -38,20 +43,46 @@ export function App() {
     showToast('info', 'Account added.');
   }
 
-  async function handleRemove(account: Account): Promise<void> {
-    // In-app confirm dialog replaces this in Phase 7 (plan Phase 5).
-    if (!window.confirm(`Remove "${account.label}"?`)) return;
+  function requestRemove(account: Account): void {
+    setAlsoDeleteSession(false);
+    setPendingRemove(account);
+  }
+
+  async function confirmRemove(): Promise<void> {
+    if (pendingRemove === null) return;
+    const target = pendingRemove;
+    setRemoving(true);
     try {
-      await api.accounts.remove(account.id);
-      accounts.value = accounts.value.filter((a) => a.id !== account.id);
+      await api.accounts.remove(target.id, alsoDeleteSession);
+      accounts.value = accounts.value.filter((a) => a.id !== target.id);
       showToast('info', 'Account removed.');
+      setPendingRemove(null);
     } catch (error) {
       showToast('error', error instanceof ApiError ? error.message : 'Could not remove account.');
+    } finally {
+      setRemoving(false);
     }
   }
 
-  function handleOpen(account: Account): void {
-    showToast('info', `Opening sessions arrives in Phase 6 (${account.label}).`);
+  async function handleClear(account: Account): Promise<void> {
+    try {
+      await api.sessions.clear(account.id);
+      accounts.value = accounts.value.map((a) =>
+        a.id === account.id ? { ...a, healthStatus: 'unknown' as const } : a,
+      );
+      showToast('info', 'Saved session cleared.');
+    } catch (error) {
+      showToast('error', error instanceof ApiError ? error.message : 'Could not clear session.');
+    }
+  }
+
+  async function handleOpen(account: Account): Promise<void> {
+    try {
+      await api.accounts.open(account.id);
+      showToast('info', `Opened ${account.label}.`);
+    } catch (error) {
+      showToast('error', error instanceof ApiError ? error.message : 'Could not open account.');
+    }
   }
 
   return (
@@ -65,8 +96,9 @@ export function App() {
             <AccountCard
               key={account.id}
               account={account}
-              onOpen={handleOpen}
-              onRemove={(a) => void handleRemove(a)}
+              onOpen={(a) => void handleOpen(a)}
+              onClear={(a) => void handleClear(a)}
+              onRemove={requestRemove}
             />
           ))}
         </main>
@@ -75,6 +107,21 @@ export function App() {
         open={addModalOpen.value}
         onClose={() => (addModalOpen.value = false)}
         onSubmit={handleAdd}
+      />
+      <ConfirmDialog
+        open={pendingRemove !== null}
+        title="Remove account"
+        message={`Remove "${pendingRemove?.label ?? ''}"? This cannot be undone.`}
+        confirmLabel="Remove"
+        danger
+        busy={removing}
+        checkbox={{
+          label: 'Also delete saved session',
+          checked: alsoDeleteSession,
+          onChange: setAlsoDeleteSession,
+        }}
+        onCancel={() => setPendingRemove(null)}
+        onConfirm={() => void confirmRemove()}
       />
       <Toast />
     </div>

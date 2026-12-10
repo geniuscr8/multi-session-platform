@@ -32,6 +32,9 @@ export interface IpcDependencies {
   config: ConfigStore;
   registry: WindowRegistry;
   openAccount: (account: Account) => string;
+  removeAccount: (account: Account, removePartition: boolean) => Promise<void>;
+  clearSession: (account: Account) => Promise<void>;
+  closeWindow: (id: string) => Promise<void>;
   audit: AuditHook;
 }
 
@@ -44,11 +47,17 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
     accounts: deps.accounts,
     audit: deps.audit,
     openAccount: deps.openAccount,
+    removeAccount: deps.removeAccount,
   });
   registerGroupsChannels(handle, { groups: deps.groups });
   registerSettingsChannels(handle, { config: deps.config, audit: deps.audit });
   registerLockChannels(handle);
-  registerSessionsChannels(handle, { registry: deps.registry });
+  registerSessionsChannels(handle, {
+    registry: deps.registry,
+    accounts: deps.accounts,
+    clearSession: deps.clearSession,
+    closeWindow: deps.closeWindow,
+  });
   registerAuditChannels(handle);
   registerBackupChannels(handle);
   registerDiagnosticsChannels(handle);

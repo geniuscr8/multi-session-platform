@@ -3,6 +3,8 @@ import { createGroupStore } from '../../src/main/accounts/groupStore.js';
 import { createConfigStore } from '../../src/main/accounts/configStore.js';
 import { registerIpcHandlers } from '../../src/main/ipc/index.js';
 import { WindowRegistry } from '../../src/main/windows/registry.js';
+import { clearSession, closeAccountWindow, removeAccount } from '../../src/main/sessions/cleanup.js';
+import { FakeSession } from './fakes.js';
 import type { AuditHook } from '../../src/main/ipc/handler.js';
 import type { IpcMainPort } from '../../src/main/platform/types.js';
 import type { ChannelId, ResponseMap } from '../../src/shared/ipc-contract.js';
@@ -80,7 +82,17 @@ export function makeIpcHarness() {
   const audit = new RecordingAudit();
   const ipc = new FakeIpcMain();
   const registry = new WindowRegistry();
+  const sessionPort = new FakeSession();
   const openedAccountIds: string[] = [];
+  const cleanupDeps = {
+    registry,
+    sessionPort,
+    fs: ctx.fs,
+    logger: ctx.logger,
+    audit,
+    paths: ctx.paths,
+    sleep: () => Promise.resolve(),
+  };
   registerIpcHandlers({
     ipc,
     app,
@@ -93,7 +105,14 @@ export function makeIpcHarness() {
       openedAccountIds.push(account.id);
       return account.id;
     },
+    removeAccount: (account, removePartition) =>
+      removeAccount(account, removePartition, {
+        ...cleanupDeps,
+        removeFromStore: (id) => accounts.remove(id),
+      }),
+    clearSession: (account) => clearSession(account, cleanupDeps),
+    closeWindow: (id) => closeAccountWindow(id, cleanupDeps),
     audit,
   });
-  return { ipc, app, audit, ctx, accounts, groups, config, registry, openedAccountIds };
+  return { ipc, app, audit, ctx, accounts, groups, config, registry, openedAccountIds, sessionPort };
 }

@@ -3,6 +3,7 @@ import type { Account } from '../../../shared/types.js';
 interface AccountCardProps {
   account: Account;
   onOpen: (account: Account) => void;
+  onClear: (account: Account) => void;
   onRemove: (account: Account) => void;
 }
 
@@ -14,7 +15,7 @@ export function accountHost(account: Account): string {
   }
 }
 
-export function AccountCard({ account, onOpen, onRemove }: AccountCardProps) {
+export function AccountCard({ account, onOpen, onClear, onRemove }: AccountCardProps) {
   const initial = account.label.trim().charAt(0).toUpperCase() || '?';
   return (
     <article class="card" aria-label={account.label}>
@@ -32,6 +33,9 @@ export function AccountCard({ account, onOpen, onRemove }: AccountCardProps) {
       <div class="card-actions">
         <button type="button" class="btn" onClick={() => onOpen(account)}>
           Open
+        </button>
+        <button type="button" class="btn" onClick={() => onClear(account)}>
+          Clear
         </button>
         <button type="button" class="btn btn-danger" onClick={() => onRemove(account)}>
           Remove

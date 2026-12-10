@@ -164,9 +164,9 @@ export const validators: ValidatorMap = {
   // stubs
   'sessions:status': stubValidator(),
   'sessions:checkNow': stubValidator(),
-  'sessions:clear': stubValidator(),
+  'sessions:clear': validateId,
   'sessions:listOpen': emptyPayload(),
-  'sessions:closeWindow': stubValidator(),
+  'sessions:closeWindow': validateId,
   'audit:list': stubValidator(),
   'audit:export': stubValidator(),
   'audit:verify': stubValidator(),

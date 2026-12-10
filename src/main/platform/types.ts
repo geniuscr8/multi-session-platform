@@ -36,6 +36,10 @@ export interface SessionLike {
   setCertificateVerifyProc(
     proc: ((request: unknown, callback: (verificationResult: number) => void) => void) | null,
   ): void;
+  /** Clears cookies/local storage/indexedDB/etc. Never read by the app. */
+  clearStorageData(): Promise<void>;
+  clearCache(): Promise<void>;
+  clearAuthCache(): Promise<void>;
 }
 
 /** Structural view of an Electron WebContents for navigation/popup policy. */

@@ -25,8 +25,14 @@ const api: Api = {
     get: (id) => invoke(CHANNELS.accounts.get, { id }),
     add: (input) => invoke(CHANNELS.accounts.add, input),
     update: (id, patch) => invoke(CHANNELS.accounts.update, { id, patch }),
-    remove: (id) => invoke(CHANNELS.accounts.remove, { id }),
+    open: (id) => invoke(CHANNELS.accounts.open, { id }),
+    remove: (id, removePartition) => invoke(CHANNELS.accounts.remove, { id, ...(removePartition !== undefined ? { removePartition } : {}) }),
     reorder: (ids) => invoke(CHANNELS.accounts.reorder, { ids }),
+  },
+  sessions: {
+    listOpen: () => invoke(CHANNELS.sessions.listOpen, {}),
+    clear: (id) => invoke(CHANNELS.sessions.clear, { id }),
+    closeWindow: (id) => invoke(CHANNELS.sessions.closeWindow, { id }),
   },
   groups: {
     list: () => invoke(CHANNELS.groups.list, {}),

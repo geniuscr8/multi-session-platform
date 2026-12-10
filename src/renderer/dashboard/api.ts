@@ -23,8 +23,16 @@ export async function unwrap<T>(promise: Promise<IpcResult<T>>): Promise<T> {
 export const api = {
   accounts: {
     list: (): Promise<Account[]> => unwrap(window.api.accounts.list()),
+    open: (id: string): Promise<{ windowId: string }> => unwrap(window.api.accounts.open(id)),
     add: (input: { label: string; url: string; id?: string }): Promise<Account> =>
       unwrap(window.api.accounts.add(input)),
-    remove: (id: string): Promise<null> => unwrap(window.api.accounts.remove(id)),
+    remove: (id: string, removePartition?: boolean): Promise<null> =>
+      unwrap(window.api.accounts.remove(id, removePartition)),
+    reorder: (ids: string[]): Promise<null> => unwrap(window.api.accounts.reorder(ids)),
+  },
+  sessions: {
+    listOpen: (): Promise<string[]> => unwrap(window.api.sessions.listOpen()),
+    clear: (id: string): Promise<null> => unwrap(window.api.sessions.clear(id)),
+    closeWindow: (id: string): Promise<null> => unwrap(window.api.sessions.closeWindow(id)),
   },
 };

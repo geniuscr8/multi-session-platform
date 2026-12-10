@@ -6,6 +6,7 @@ export interface AccountsChannelDeps {
   accounts: AccountsStore;
   audit: AuditHook;
   openAccount: (account: Account) => string;
+  removeAccount: (account: Account, removePartition: boolean) => Promise<void>;
 }
 
 export function registerAccountsChannels(
@@ -20,17 +21,15 @@ export function registerAccountsChannels(
     return account;
   });
   handle('accounts:update', ({ id, patch }) => deps.accounts.update(id, patch));
-  handle('accounts:remove', async ({ id }) => {
-    // TODO(Phase 7): close the window and optionally delete the partition.
-    await deps.accounts.remove(id);
-    deps.audit.record('account.remove', id, {});
+  handle('accounts:remove', async ({ id, removePartition }) => {
+    const account = await deps.accounts.get(id);
+    await deps.removeAccount(account, removePartition ?? false);
     return null;
   });
   handle('accounts:reorder', async ({ ids }) => {
     await deps.accounts.reorder(ids);
     return null;
   });
-  // TODO(Phase 7): close the window and optionally delete the partition.
   handle('accounts:open', async ({ id }) => {
     const account = await deps.accounts.get(id);
     return { windowId: deps.openAccount(account) };

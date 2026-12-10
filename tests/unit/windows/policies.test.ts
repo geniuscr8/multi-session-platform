@@ -23,6 +23,15 @@ class FakeSession implements SessionLike {
   setCertificateVerifyProc(): void {
     // not used by the app: certificate errors are denied by default
   }
+  clearStorageData(): Promise<void> {
+    return Promise.resolve();
+  }
+  clearCache(): Promise<void> {
+    return Promise.resolve();
+  }
+  clearAuthCache(): Promise<void> {
+    return Promise.resolve();
+  }
 }
 
 class FakeContents implements ContentsLike {

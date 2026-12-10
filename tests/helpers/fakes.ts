@@ -58,9 +58,33 @@ export class FakeApp implements AppPort {
   }
 }
 
+export class FakeSessionStore {
+  storageCleared = 0;
+  cacheCleared = 0;
+  authCleared = 0;
+  clearStorageData(): Promise<void> {
+    this.storageCleared += 1;
+    return Promise.resolve();
+  }
+  clearCache(): Promise<void> {
+    this.cacheCleared += 1;
+    return Promise.resolve();
+  }
+  clearAuthCache(): Promise<void> {
+    this.authCleared += 1;
+    return Promise.resolve();
+  }
+}
+
 export class FakeSession implements SessionPort {
+  readonly byPartition = new Map<string, FakeSessionStore>();
   fromPartition(partition: string): SessionLike {
-    return { partition } as unknown as SessionLike;
+    let store = this.byPartition.get(partition);
+    if (store === undefined) {
+      store = new FakeSessionStore();
+      this.byPartition.set(partition, store);
+    }
+    return store as unknown as SessionLike;
   }
 }
 

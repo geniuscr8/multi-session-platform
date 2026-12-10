@@ -1,15 +1,32 @@
+import type { AccountsStore } from '../../accounts/store.js';
+import type { Account } from '../../../shared/types.js';
 import type { HandleFn } from '../handler.js';
 import { registerStub } from '../handler.js';
 import type { WindowRegistry } from '../../windows/registry.js';
 
-/** TODO(Phases 7, 15): session clear and health checks; list is live. */
+/** Session channels (plan Phase 7): list, clear, close; health in Phase 15. */
+export interface SessionsChannelDeps {
+  registry: WindowRegistry;
+  accounts: AccountsStore;
+  clearSession: (account: Account) => Promise<void>;
+  closeWindow: (id: string) => Promise<void>;
+}
+
 export function registerSessionsChannels(
   handle: HandleFn,
-  deps: { registry: WindowRegistry },
+  deps: SessionsChannelDeps,
 ): void {
   registerStub(handle, 'sessions:status');
   registerStub(handle, 'sessions:checkNow');
-  registerStub(handle, 'sessions:clear');
+  handle('sessions:clear', async ({ id }) => {
+    const account = await deps.accounts.get(id);
+    await deps.clearSession(account);
+    await deps.accounts.update(id, { healthStatus: 'unknown' });
+    return null;
+  });
   handle('sessions:listOpen', () => deps.registry.list());
-  registerStub(handle, 'sessions:closeWindow');
+  handle('sessions:closeWindow', async ({ id }) => {
+    await deps.closeWindow(id);
+    return null;
+  });
 }
