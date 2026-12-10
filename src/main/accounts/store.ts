@@ -5,19 +5,28 @@ import type { ClockPort, FileSystemPort, RandomSource } from '../platform/types.
 import { newPartitionKey, uniqueSlug, validateAccountId } from '../sessions/partitions.js';
 import type { Logger } from '../system/logger.js';
 import type { AppPaths } from '../system/paths.js';
+import { readEncrypted, writeEncrypted } from '../security/envelope.js';
+import type { KeyId } from '../security/encryption.js';
 import { writeAtomic } from './atomicWrite.js';
 import type { RecoveryRegistry, RecoveryStoreName } from './recovery.js';
 import { normalizeUrl, validateAccount, validateAccountList } from './validation.js';
 
 /**
  * Generic JSON store with atomic writes, `.bak` rotation, corruption
- * recovery, and a per-store mutex (plan §4.2, §7.0.4). Plaintext in
- * Phase 3; encrypted envelopes replace the file layer in Phase 17
- * without changing this API.
+ * recovery, and a per-store mutex (plan §4.2, §7.0.4). When an
+ * encryption context is supplied, the file layer is the `MSP1`
+ * envelope (Phase 17) with identical recovery semantics.
  */
 export type ParseResult<T> =
   | { ok: true; value: T }
   | { ok: false; code: ErrorCode; detail?: string };
+
+/** When set, the store persists through the encrypted envelope. */
+export interface StoreEncryption {
+  key: Uint8Array;
+  keyId: KeyId;
+  random: RandomSource;
+}
 
 export interface JsonStoreOptions<T> {
   name: RecoveryStoreName;
@@ -36,6 +45,8 @@ export interface JsonStoreOptions<T> {
   /** Persist seeded defaults on first run (groups only). */
   persistDefaultsOnFirstRun?: boolean;
   backups?: number;
+  /** Encrypted-envelope configuration. Omit for plaintext (pre-Phase 17). */
+  encryption?: StoreEncryption;
 }
 
 export interface JsonStore<T> {
@@ -72,9 +83,22 @@ export function createJsonStore<T>(options: JsonStoreOptions<T>): JsonStore<T> {
     if (!(await fs.exists(path))) return null;
     let raw: string;
     try {
-      raw = await fs.readText(path);
+      if (options.encryption !== undefined) {
+        const plaintext = await readEncrypted(
+          path,
+          options.encryption.keyId,
+          options.encryption.key,
+          { fs, random: options.encryption.random },
+        );
+        if (plaintext === null) return null;
+        raw = new TextDecoder().decode(plaintext);
+      } else {
+        raw = await fs.readText(path);
+      }
     } catch (error) {
-      return { ok: false, code: 'STORE_READ_FAILED', detail: String(error) };
+      const code =
+        error instanceof AppError ? error.code : 'STORE_READ_FAILED';
+      return { ok: false, code, detail: String(error) };
     }
     let json: unknown;
     try {
@@ -85,13 +109,25 @@ export function createJsonStore<T>(options: JsonStoreOptions<T>): JsonStore<T> {
     return options.parse(json);
   }
 
+  async function persistValue(value: T): Promise<void> {
+    const serialized = `${JSON.stringify(options.serialize(value), null, 2)}\n`;
+    if (options.encryption !== undefined) {
+      await writeEncrypted(file, options.encryption.keyId, options.encryption.key, new TextEncoder().encode(serialized), {
+        fs,
+        random: options.encryption.random,
+      });
+      return;
+    }
+    await writeAtomic(fs, file, serialized);
+  }
+
   async function recoverFromBackups(): Promise<T> {
     for (let n = 1; n <= backups; n += 1) {
       const candidate = await readEach(bakPath(n));
       if (candidate !== null && candidate.ok) {
         logger.warn(`${name}.store`, 'recovered from backup', { source: `.bak.${n}` });
         try {
-          await writeAtomic(fs, file, `${JSON.stringify(options.serialize(candidate.value), null, 2)}\n`);
+          await persistValue(candidate.value);
         } catch {
           logger.warn(`${name}.store`, 'could not rewrite primary from backup');
         }
@@ -136,6 +172,11 @@ export function createJsonStore<T>(options: JsonStoreOptions<T>): JsonStore<T> {
     if (!check.ok) throw new AppError('STORE_WRITE_FAILED', `${name}: refusing to persist invalid data`);
 
     await fs.mkdir(options.dataDir);
+    if (options.encryption !== undefined) {
+      // envelope.ts owns rotation before its commit point.
+      await persistValue(value);
+      return;
+    }
     // Rotate before the commit point: .bak.3 dropped, .2→.3, .1→.2, primary→.1
     await fs.remove(bakPath(backups)).catch(() => undefined);
     for (let n = backups - 1; n >= 1; n -= 1) {
@@ -143,7 +184,7 @@ export function createJsonStore<T>(options: JsonStoreOptions<T>): JsonStore<T> {
     }
     if (await fs.exists(file)) await fs.rename(file, bakPath(1));
 
-    await writeAtomic(fs, file, `${JSON.stringify(serialized, null, 2)}\n`);
+    await persistValue(value);
   }
 
   return {
@@ -181,6 +222,8 @@ export interface AccountsStoreDeps {
   recovery: RecoveryRegistry;
   paths: AppPaths;
   random: RandomSource;
+  /** When set (post-unlock), persist to accounts.enc instead of accounts.json. */
+  encryption?: StoreEncryption;
 }
 
 export interface AddAccountInput {
@@ -224,7 +267,7 @@ export function createAccountsStore(deps: AccountsStoreDeps): AccountsStore {
   const { fs, clock, logger, recovery, paths, random } = deps;
   const store: JsonStore<Account[]> = createJsonStore<Account[]>({
     name: 'accounts',
-    file: paths.accountsFile,
+    file: deps.encryption !== undefined ? paths.accountsEncFile : paths.accountsFile,
     dataDir: paths.dataDir,
     fs,
     clock,
@@ -233,10 +276,13 @@ export function createAccountsStore(deps: AccountsStoreDeps): AccountsStore {
     parse: (input) => validateAccountList(input),
     serialize: (accounts) => accounts,
     defaults: () => [],
+    ...(deps.encryption !== undefined ? { encryption: deps.encryption } : {}),
     hasOtherArtifacts: anyExists(fs, [
       paths.masterKeyHeaderFile,
       paths.groupsFile,
       paths.configFile,
+      paths.groupsEncFile,
+      paths.configEncFile,
     ]),
   });
 

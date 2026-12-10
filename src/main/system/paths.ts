@@ -19,6 +19,9 @@ export interface AppPaths {
   accountsFile: string;
   groupsFile: string;
   configFile: string;
+  accountsEncFile: string;
+  groupsEncFile: string;
+  configEncFile: string;
   masterKeyHeaderFile: string;
   masterKeyHeaderNewFile: string;
   lockFile: string;
@@ -38,6 +41,9 @@ export function createPaths(baseDir: string): AppPaths {
     accountsFile: join(dataDir, 'accounts.json'),
     groupsFile: join(dataDir, 'groups.json'),
     configFile: join(dataDir, 'config.json'),
+    accountsEncFile: join(dataDir, 'accounts.enc'),
+    groupsEncFile: join(dataDir, 'groups.enc'),
+    configEncFile: join(dataDir, 'config.enc'),
     masterKeyHeaderFile: join(dataDir, 'master.keyhdr'),
     masterKeyHeaderNewFile: join(dataDir, 'master.keyhdr.new'),
     lockFile: join(dataDir, '.lock'),

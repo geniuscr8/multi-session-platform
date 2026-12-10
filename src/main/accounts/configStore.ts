@@ -3,7 +3,7 @@ import type { Logger } from '../system/logger.js';
 import type { AppPaths } from '../system/paths.js';
 import { validateConfig } from './validation.js';
 import type { RecoveryRegistry } from './recovery.js';
-import { anyExists, createJsonStore, type JsonStore } from './store.js';
+import { anyExists, createJsonStore, type JsonStore, type StoreEncryption } from './store.js';
 import { AppError } from '../../shared/errors.js';
 import { defaultConfig, type Config } from '../../shared/types.js';
 
@@ -18,6 +18,8 @@ export interface ConfigStoreDeps {
   logger: Logger;
   recovery: RecoveryRegistry;
   paths: AppPaths;
+  /** When set (post-unlock), persist to config.enc instead of config.json. */
+  encryption?: StoreEncryption;
 }
 
 export interface ConfigStore {
@@ -59,7 +61,7 @@ export function createConfigStore(deps: ConfigStoreDeps): ConfigStore {
   const { fs, clock, logger, recovery, paths } = deps;
   const store: JsonStore<Config> = createJsonStore<Config>({
     name: 'config',
-    file: paths.configFile,
+    file: deps.encryption !== undefined ? paths.configEncFile : paths.configFile,
     dataDir: paths.dataDir,
     fs,
     clock,
@@ -68,7 +70,11 @@ export function createConfigStore(deps: ConfigStoreDeps): ConfigStore {
     parse: (input) => validateConfig(mergeConfig(input)),
     serialize: (config) => config,
     defaults: () => defaultConfig(),
-    hasOtherArtifacts: anyExists(fs, [paths.masterKeyHeaderFile, paths.accountsFile, paths.groupsFile]),
+    ...(deps.encryption !== undefined ? { encryption: deps.encryption } : {}),
+    // Config has canonical defaults: a missing config file falls back to
+    // defaults unless encrypted accounts already exist (then a missing
+    // config.enc means deletion/corruption). See groupStore.ts.
+    hasOtherArtifacts: anyExists(fs, [paths.accountsEncFile]),
   });
 
   return {

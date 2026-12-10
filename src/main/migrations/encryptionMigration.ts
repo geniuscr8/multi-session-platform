@@ -1,7 +1,12 @@
 import { AppError } from '../../shared/errors.js';
 import type { FileSystemPort, RandomSource } from '../platform/types.js';
+import { deriveStoreKey } from '../security/keyHierarchy.js';
+import { KEY_IDS, type KeyId } from '../security/encryption.js';
+import { STORE_KEY_LABELS } from '../../shared/constants.js';
+import type { AppPaths } from '../system/paths.js';
+import { validateAccountList, validateConfig, validateGroupList } from '../accounts/validation.js';
+import { mergeConfig } from '../accounts/configStore.js';
 import { readEncrypted, writeEncrypted } from '../security/envelope.js';
-import type { KeyId } from '../security/encryption.js';
 
 /**
  * One-store plaintext → encrypted migration (plan Phase 17). Idempotent:
@@ -17,7 +22,7 @@ export interface EncryptionMigrationOptions {
   keyId: KeyId;
   key: Uint8Array;
   /** Throws when the plaintext content is invalid (do not migrate garbage). */
-  validate(plaintext: string): void;
+  validate: (plaintext: string) => void;
 }
 
 export type MigrationOutcome = 'migrated' | 'already-migrated' | 'nothing';
@@ -60,4 +65,72 @@ export async function migratePlaintextToEncrypted(
   }
   await fs.remove(plaintextFile);
   return 'migrated';
+}
+
+/** Build the per-store encryption context from the unlocked ARK. */
+export function storeEncryptionFor(
+  ark: Uint8Array,
+  store: 'accounts' | 'groups' | 'config',
+  random: RandomSource,
+): { key: Uint8Array; keyId: KeyId; random: RandomSource } {
+  const label = STORE_KEY_LABELS[store];
+  return { key: deriveStoreKey(ark, label), keyId: KEY_IDS[store], random };
+}
+
+export interface MigrateAllStoresDeps {
+  fs: FileSystemPort;
+  random: RandomSource;
+  paths: AppPaths;
+  ark: Uint8Array;
+}
+
+export interface MigrateAllResult {
+  accounts: MigrationOutcome;
+  groups: MigrationOutcome;
+  config: MigrationOutcome;
+}
+
+function jsonValidator(parse: (input: unknown) => { ok: boolean }): (text: string) => void {
+  return (text) => {
+    let json: unknown;
+    try {
+      json = JSON.parse(text) as unknown;
+    } catch {
+      throw new AppError('STORE_CORRUPT', 'plaintext store is not valid JSON');
+    }
+    if (!parse(json).ok) throw new AppError('STORE_CORRUPT', 'plaintext store failed validation');
+  };
+}
+
+/**
+ * Migrate all three stores on first unlock after upgrade (plan Phase 17).
+ * Idempotent; safe to call on every unlock.
+ */
+export async function migrateAllStores(deps: MigrateAllStoresDeps): Promise<MigrateAllResult> {
+  const { fs, random, paths, ark } = deps;
+  const accounts = storeEncryptionFor(ark, 'accounts', random);
+  const groups = storeEncryptionFor(ark, 'groups', random);
+  const config = storeEncryptionFor(ark, 'config', random);
+
+  return {
+    accounts: await migratePlaintextToEncrypted({
+      fs, random, plaintextFile: paths.accountsFile, encryptedFile: paths.accountsEncFile,
+      keyId: accounts.keyId, key: accounts.key,
+      validate: jsonValidator((input) => validateAccountList(input)),
+    }),
+    groups: await migratePlaintextToEncrypted({
+      fs, random, plaintextFile: paths.groupsFile, encryptedFile: paths.groupsEncFile,
+      keyId: groups.keyId, key: groups.key,
+      validate: jsonValidator((input) => validateGroupList(input)),
+    }),
+    config: await migratePlaintextToEncrypted({
+      fs, random, plaintextFile: paths.configFile, encryptedFile: paths.configEncFile,
+      keyId: config.keyId, key: config.key,
+      validate: (text) => {
+        let json: unknown;
+        try { json = JSON.parse(text) as unknown; } catch { throw new AppError('STORE_CORRUPT', 'config is not valid JSON'); }
+        if (!validateConfig(mergeConfig(json)).ok) throw new AppError('CONFIG_VALUE_INVALID', 'config failed validation');
+      },
+    }),
+  };
 }
