@@ -180,11 +180,21 @@ export class FakePower implements PowerPort {
 
 export class FakeFileSystem implements FileSystemPort {
   files = new Map<string, string>();
+  readonly bytes = new Map<string, Uint8Array>();
   private counter = 0;
   readText(path: string): Promise<string> {
     const data = this.files.get(path);
     if (data === undefined) return Promise.reject(new Error(`ENOENT ${path}`));
     return Promise.resolve(data);
+  }
+  readBytes(path: string): Promise<Uint8Array> {
+    const data = this.bytes.get(path);
+    if (data === undefined) return Promise.reject(new Error(`ENOENT ${path}`));
+    return Promise.resolve(data.slice());
+  }
+  writeBytes(path: string, data: Uint8Array): Promise<void> {
+    this.bytes.set(path, data.slice());
+    return Promise.resolve();
   }
   writeText(path: string, data: string): Promise<void> {
     this.files.set(path, data);
@@ -195,11 +205,19 @@ export class FakeFileSystem implements FileSystemPort {
     return Promise.resolve();
   }
   fileSize(path: string): Promise<number> {
+    const binary = this.bytes.get(path);
+    if (binary !== undefined) return Promise.resolve(binary.length);
     const data = this.files.get(path);
     if (data === undefined) return Promise.reject(new Error(`ENOENT ${path}`));
     return Promise.resolve(new TextEncoder().encode(data).length);
   }
   rename(from: string, to: string): Promise<void> {
+    const binary = this.bytes.get(from);
+    if (binary !== undefined) {
+      this.bytes.delete(from);
+      this.bytes.set(to, binary);
+      return Promise.resolve();
+    }
     const data = this.files.get(from);
     if (data === undefined) return Promise.reject(new Error(`ENOENT ${from}`));
     this.files.delete(from);
@@ -210,22 +228,26 @@ export class FakeFileSystem implements FileSystemPort {
     return Promise.resolve();
   }
   exists(path: string): Promise<boolean> {
-    return Promise.resolve(this.files.has(path));
+    return Promise.resolve(this.files.has(path) || this.bytes.has(path));
   }
   remove(path: string): Promise<void> {
     this.files.delete(path);
+    this.bytes.delete(path);
     return Promise.resolve();
   }
   removeRecursive(path: string): Promise<void> {
     for (const key of [...this.files.keys()]) {
       if (key === path || key.startsWith(`${path}/`)) this.files.delete(key);
     }
+    for (const key of [...this.bytes.keys()]) {
+      if (key === path || key.startsWith(`${path}/`)) this.bytes.delete(key);
+    }
     return Promise.resolve();
   }
   readdir(path: string): Promise<string[]> {
     const prefix = path.endsWith('/') ? path : `${path}/`;
     const names = new Set<string>();
-    for (const key of this.files.keys()) {
+    for (const key of [...this.files.keys(), ...this.bytes.keys()]) {
       if (key.startsWith(prefix)) {
         const rest = key.slice(prefix.length);
         const name = rest.split('/')[0];

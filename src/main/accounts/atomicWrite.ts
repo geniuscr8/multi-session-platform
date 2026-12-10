@@ -48,3 +48,31 @@ export async function writeAtomic(
     }
   }
 }
+
+/** Binary variant for encrypted envelopes (same atomicity guarantees). */
+export async function writeAtomicBytes(
+  fs: FileSystemPort,
+  path: string,
+  data: Uint8Array,
+  options: AtomicWriteOptions = {},
+): Promise<void> {
+  const tmp = `${path}.tmp`;
+  const retryDelayMs = options.retryDelayMs ?? 200;
+  const sleep = options.sleep ?? defaultSleep;
+
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      await fs.writeBytes(tmp, data);
+      await fs.syncFile(tmp);
+      await fs.rename(tmp, path);
+      return;
+    } catch (error) {
+      await fs.remove(tmp).catch(() => undefined);
+      if (attempt === 0 && isBusyError(error)) {
+        await sleep(retryDelayMs);
+        continue;
+      }
+      throw error;
+    }
+  }
+}

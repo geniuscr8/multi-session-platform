@@ -121,6 +121,8 @@ export interface PowerPort {
 export interface FileSystemPort {
   readText(path: string): Promise<string>;
   writeText(path: string, data: string): Promise<void>;
+  readBytes(path: string): Promise<Uint8Array>;
+  writeBytes(path: string, data: Uint8Array): Promise<void>;
   appendText(path: string, data: string): Promise<void>;
   fileSize(path: string): Promise<number>;
   rename(from: string, to: string): Promise<void>;
