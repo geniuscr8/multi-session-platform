@@ -1,5 +1,5 @@
 import type { ErrorCode } from '../../shared/errorCodes.js';
-import type { Account, IpcResult } from '../../shared/types.js';
+import type { Account, Group, IpcResult } from '../../shared/types.js';
 
 /** Typed error thrown by the renderer API wrapper on `ok: false`. */
 export class ApiError extends Error {
@@ -34,5 +34,8 @@ export const api = {
     listOpen: (): Promise<string[]> => unwrap(window.api.sessions.listOpen()),
     clear: (id: string): Promise<null> => unwrap(window.api.sessions.clear(id)),
     closeWindow: (id: string): Promise<null> => unwrap(window.api.sessions.closeWindow(id)),
+  },
+  groups: {
+    list: (): Promise<Group[]> => unwrap(window.api.groups.list()),
   },
 };

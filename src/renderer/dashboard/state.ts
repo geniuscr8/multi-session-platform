@@ -1,8 +1,10 @@
 import { computed, signal } from '@preact/signals';
-import type { Account } from '../../shared/types.js';
+import type { Account, Group } from '../../shared/types.js';
 
 /** Dashboard UI state (plan Phase 5). */
 export const accounts = signal<Account[]>([]);
+export const groups = signal<Group[]>([]);
+export const openSessionCount = signal(0);
 export const addModalOpen = signal(false);
 export const busy = signal(false);
 export const toast = signal<{ kind: 'info' | 'error'; message: string } | null>(null);

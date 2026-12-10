@@ -3,10 +3,11 @@ import { ApiError, api } from './api.js';
 import { AccountCard } from './components/AccountCard.js';
 import { AddAccountModal, type AddAccountValues } from './components/AddAccountModal.js';
 import { ConfirmDialog } from './components/ConfirmDialog.js';
+import { DashboardSummary } from './components/DashboardSummary.js';
 import { EmptyState } from './components/EmptyState.js';
 import { Header } from './components/Header.js';
 import { Toast } from './components/Toast.js';
-import { accountCount, accounts, addModalOpen, showToast } from './state.js';
+import { accountCount, accounts, addModalOpen, groups, openSessionCount, showToast } from './state.js';
 import type { Account } from '../../shared/types.js';
 
 export function App() {
@@ -23,6 +24,19 @@ export function App() {
       .catch((error: unknown) => {
         showToast('error', error instanceof ApiError ? error.message : 'Could not load accounts.');
       });
+
+    api.groups
+      .list()
+      .then((list) => {
+        groups.value = list;
+      })
+      .catch(() => undefined);
+    api.sessions
+      .listOpen()
+      .then((ids) => {
+        openSessionCount.value = ids.length;
+      })
+      .catch(() => undefined);
 
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.ctrlKey && event.key.toLowerCase() === 'n') {
@@ -88,6 +102,13 @@ export function App() {
   return (
     <div class="app">
       <Header count={accountCount.value} onAdd={() => (addModalOpen.value = true)} />
+      {accounts.value.length > 0 ? (
+        <DashboardSummary
+          accounts={accounts.value}
+          groups={groups.value}
+          openSessions={openSessionCount.value}
+        />
+      ) : null}
       {accounts.value.length === 0 ? (
         <EmptyState onAdd={() => (addModalOpen.value = true)} />
       ) : (
