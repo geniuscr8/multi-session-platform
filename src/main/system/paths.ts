@@ -20,6 +20,7 @@ export interface AppPaths {
   groupsFile: string;
   configFile: string;
   masterKeyHeaderFile: string;
+  masterKeyHeaderNewFile: string;
   lockFile: string;
 }
 
@@ -38,6 +39,7 @@ export function createPaths(baseDir: string): AppPaths {
     groupsFile: join(dataDir, 'groups.json'),
     configFile: join(dataDir, 'config.json'),
     masterKeyHeaderFile: join(dataDir, 'master.keyhdr'),
+    masterKeyHeaderNewFile: join(dataDir, 'master.keyhdr.new'),
     lockFile: join(dataDir, '.lock'),
   };
 }
