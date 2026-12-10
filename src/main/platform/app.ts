@@ -1,5 +1,12 @@
 import { app } from 'electron';
-import type { AppPort } from './types.js';
+import type { AppMetrics, AppPort } from './types.js';
+
+function metrics(): AppMetrics[] {
+  return app.getAppMetrics().map((metric) => ({
+    type: metric.type,
+    memoryMb: Math.round(metric.memory.workingSetSize / 1024),
+  }));
+}
 
 export function createAppAdapter(): AppPort {
   return {
@@ -19,5 +26,6 @@ export function createAppAdapter(): AppPort {
         cb(session);
       });
     },
+    getMetrics: metrics,
   };
 }

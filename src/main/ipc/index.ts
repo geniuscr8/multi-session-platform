@@ -2,9 +2,11 @@ import type { AccountsStore } from '../accounts/store.js';
 import type { ConfigStore } from '../accounts/configStore.js';
 import type { GroupStore } from '../accounts/groupStore.js';
 import type { Account } from '../../shared/types.js';
-import type { AppPort, IpcMainPort } from '../platform/types.js';
+import type { AppPort, ClockPort, IpcMainPort } from '../platform/types.js';
 import type { AppPaths } from '../system/paths.js';
 import type { WindowRegistry } from '../windows/registry.js';
+import type { Perf } from '../system/perf.js';
+import type { RecoveryRegistry } from '../accounts/recovery.js';
 import { registerAccountsChannels } from './channels/accounts.js';
 import { registerAppChannels } from './channels/app.js';
 import { registerAuditChannels } from './channels/audit.js';
@@ -35,6 +37,10 @@ export interface IpcDependencies {
   removeAccount: (account: Account, removePartition: boolean) => Promise<void>;
   clearSession: (account: Account) => Promise<void>;
   closeWindow: (id: string) => Promise<void>;
+  perf: Perf;
+  recovery: RecoveryRegistry;
+  startedAtMs: number;
+  clock: ClockPort;
   audit: AuditHook;
 }
 
@@ -60,7 +66,16 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
   });
   registerAuditChannels(handle);
   registerBackupChannels(handle);
-  registerDiagnosticsChannels(handle);
+  registerDiagnosticsChannels(handle, {
+    app: deps.app,
+    perf: deps.perf,
+    registry: deps.registry,
+    accounts: deps.accounts,
+    groups: deps.groups,
+    recovery: deps.recovery,
+    clock: deps.clock,
+    startedAtMs: deps.startedAtMs,
+  });
   registerIntegrityChannels(handle);
   registerTemplatesChannels(handle);
   registerWorkspacesChannels(handle);

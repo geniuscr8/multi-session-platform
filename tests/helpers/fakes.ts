@@ -1,4 +1,5 @@
 import type {
+  AppMetrics,
   AppPort,
   ClipboardPort,
   ClockPort,
@@ -49,6 +50,10 @@ export class FakeApp implements AppPort {
   }
   emitSessionCreated(session: SessionLike): void {
     this.sessionCreatedCb?.(session);
+  }
+  metrics: AppMetrics[] = [];
+  getMetrics(): AppMetrics[] {
+    return this.metrics;
   }
   emitWindowAllClosed(): void {
     this.closedCb?.();

@@ -175,7 +175,7 @@ export const validators: ValidatorMap = {
   'backup:verify': stubValidator(),
   'backup:restore': stubValidator(),
   'backup:delete': stubValidator(),
-  'diagnostics:snapshot': stubValidator(),
+  'diagnostics:snapshot': emptyPayload(),
   'integrity:run': stubValidator(),
   'integrity:cleanOrphans': stubValidator(),
   'integrity:report': stubValidator(),

@@ -4,6 +4,7 @@ import { createConfigStore } from '../../src/main/accounts/configStore.js';
 import { registerIpcHandlers } from '../../src/main/ipc/index.js';
 import { WindowRegistry } from '../../src/main/windows/registry.js';
 import { clearSession, closeAccountWindow, removeAccount } from '../../src/main/sessions/cleanup.js';
+import { createPerf } from '../../src/main/system/perf.js';
 import { FakeSession } from './fakes.js';
 import type { AuditHook } from '../../src/main/ipc/handler.js';
 import type { IpcMainPort } from '../../src/main/platform/types.js';
@@ -83,6 +84,8 @@ export function makeIpcHarness() {
   const ipc = new FakeIpcMain();
   const registry = new WindowRegistry();
   const sessionPort = new FakeSession();
+  const perf = createPerf({ app, clock: ctx.clock });
+  perf.markReady();
   const openedAccountIds: string[] = [];
   const cleanupDeps = {
     registry,
@@ -112,6 +115,10 @@ export function makeIpcHarness() {
       }),
     clearSession: (account) => clearSession(account, cleanupDeps),
     closeWindow: (id) => closeAccountWindow(id, cleanupDeps),
+    perf,
+    recovery: ctx.recovery,
+    startedAtMs: 0,
+    clock: ctx.clock,
     audit,
   });
   return { ipc, app, audit, ctx, accounts, groups, config, registry, openedAccountIds, sessionPort };

@@ -4,6 +4,7 @@ import type {
   AppPathsInfo,
   AppVersionInfo,
   Config,
+  DiagnosticsSnapshot,
   Group,
   NotificationEvent,
 } from './types.js';
@@ -236,7 +237,7 @@ export interface ResponseMap {
   'backup:restore': StubResponse;
   'backup:delete': StubResponse;
   // diagnostics
-  'diagnostics:snapshot': StubResponse;
+  'diagnostics:snapshot': DiagnosticsSnapshot;
   // integrity
   'integrity:run': StubResponse;
   'integrity:cleanOrphans': StubResponse;

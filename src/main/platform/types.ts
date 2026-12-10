@@ -4,6 +4,12 @@
  * receives these ports by parameter so it can be unit tested with fakes.
  */
 
+export interface AppMetrics {
+  /** e.g. "Browser", "Tab", "Utility", "GPU". */
+  type: string;
+  memoryMb: number;
+}
+
 export interface AppPort {
   getVersion(): string;
   getUserDataPath(): string;
@@ -14,6 +20,8 @@ export interface AppPort {
   onActivate(cb: () => void): void;
   /** Fires for every new Electron session (plan §4.1 SEC-11). */
   onSessionCreated(cb: (session: SessionLike) => void): void;
+  /** Process memory metrics (app.getAppMetrics()). */
+  getMetrics(): AppMetrics[];
 }
 
 /**

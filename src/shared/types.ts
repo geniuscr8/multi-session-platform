@@ -172,6 +172,19 @@ export interface NotificationEvent {
   at: string;
 }
 
+/** Partial diagnostics snapshot (Phase 8); expanded in Phase 29. */
+export interface DiagnosticsSnapshot {
+  version: string;
+  uptimeSeconds: number;
+  memoryTotalMb: number;
+  memoryByType: Record<string, number>;
+  openSessions: number;
+  accountsCount: number;
+  groupsCount: number;
+  recoveryRequired: boolean;
+  warnings: string[];
+}
+
 /**
  * The typed preload surface exposed to the dashboard renderer.
  * Namespaces are added by the phase that ships them (plan §7.6); Phase 4

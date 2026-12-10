@@ -15,6 +15,7 @@ import { noopAuditHook } from './ipc/handler.js';
 import { registerIpcHandlers } from './ipc/index.js';
 import { clearSession, closeAccountWindow, removeAccount } from './sessions/cleanup.js';
 import { createLogger } from './system/logger.js';
+import { createPerf } from './system/perf.js';
 import { createPaths } from './system/paths.js';
 import { openAccountWindow } from './windows/account.js';
 import { createDashboardWindow, isDashboardUrl } from './windows/dashboard.js';
@@ -104,6 +105,9 @@ void appAdapter.whenReady().then(async () => {
   const registry = new WindowRegistry();
   const shell = createShellAdapter();
   const sessionPort = createSessionAdapter();
+  const startedAtMs = clock.monotonicMs();
+  const perf = createPerf({ app: appAdapter, clock });
+  perf.markReady();
   const cleanupDeps = {
     registry,
     sessionPort,
@@ -154,6 +158,10 @@ void appAdapter.whenReady().then(async () => {
       }),
     clearSession: (account) => clearSession(account, cleanupDeps),
     closeWindow: (id) => closeAccountWindow(id, cleanupDeps),
+    perf,
+    recovery,
+    startedAtMs,
+    clock,
     // TODO(Phase 19): replace with the encrypted audit log.
     audit: noopAuditHook,
   });
