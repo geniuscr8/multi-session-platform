@@ -4,6 +4,7 @@
 
 ### v3.1 specification revision
 - Applied review findings: session policy ownership (Phase 6), key hierarchy with HKDF only, backup key and size-cap rules, recovery mode without automatic reset, opaque partition keys, plaintext inventory, D-decision log, fuses, DI seams, fixture-server testing, and phase-specific gates.
+- Phase 17 (core): `MSP1` AES-256-GCM envelope with the frozen header layout, AAD over magic/version/keyId/IV, validate-before-decrypt, and numeric store key IDs. Tampering in every region, wrong keys, and truncated input are covered by unit tests. Store migration to `.enc`, `.bak` rotation, and the password-change transaction remain pending.
 
 ### Owner amendments (2026-12-09)
 - Target retargeted from Windows-only to cross-platform Electron desktop (Windows/macOS/Linux).
