@@ -1,3 +1,4 @@
+import { X } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ApiError } from '../api.js';
 
@@ -93,7 +94,18 @@ export function AddAccountModal({ open, onClose, onSubmit }: AddAccountModalProp
         aria-labelledby="add-account-title"
         onKeyDown={onKeyDown}
       >
-        <h2 id="add-account-title">Add account</h2>
+        <div class="modal-heading">
+          <h2 id="add-account-title">Add account</h2>
+          <button
+            type="button"
+            class="btn btn-icon"
+            aria-label="Close"
+            onClick={onClose}
+            disabled={submitting}
+          >
+            <X size={15} aria-hidden="true" />
+          </button>
+        </div>
         <form onSubmit={(event) => void submit(event)}>
           <label class="field">
             <span>Label</span>

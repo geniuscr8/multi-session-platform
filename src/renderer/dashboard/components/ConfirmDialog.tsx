@@ -1,3 +1,4 @@
+import { AlertTriangle } from 'lucide-preact';
 import { useEffect, useRef } from 'preact/hooks';
 
 export interface ConfirmDialogProps {
@@ -52,8 +53,13 @@ export function ConfirmDialog({
         aria-labelledby="confirm-title"
         onKeyDown={onKeyDown}
       >
-        <h2 id="confirm-title">{title}</h2>
-        <p>{message}</p>
+        <div class="modal-heading">
+          <span class={danger === true ? 'modal-glyph modal-glyph-danger' : 'modal-glyph'}>
+            <AlertTriangle size={18} aria-hidden="true" />
+          </span>
+          <h2 id="confirm-title">{title}</h2>
+        </div>
+        <p class="muted">{message}</p>
         {checkbox !== undefined ? (
           <label class="check">
             <input
@@ -71,7 +77,7 @@ export function ConfirmDialog({
           <button
             ref={confirmRef}
             type="button"
-            class={danger === true ? 'btn btn-danger' : 'btn btn-accent'}
+            class={danger === true ? 'btn btn-danger-solid' : 'btn btn-accent'}
             onClick={onConfirm}
             disabled={busy}
           >
