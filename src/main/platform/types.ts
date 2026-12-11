@@ -77,6 +77,11 @@ export interface SessionLike {
   setCertificateVerifyProc(
     proc: ((request: unknown, callback: (verificationResult: number) => void) => void) | null,
   ): void;
+  /** Observe completed responses (health-check status capture). */
+  webRequestOnCompleted(
+    urls: string[],
+    handler: (details: { url: string; statusCode: number; resourceType: string }) => void,
+  ): void;
   /** Clears cookies/local storage/indexedDB/etc. Never read by the app. */
   clearStorageData(): Promise<void>;
   clearCache(): Promise<void>;
@@ -118,6 +123,7 @@ export interface WindowHandle {
   readonly contents: ContentsLike;
   loadURL(url: string): Promise<void>;
   loadFile(path: string): Promise<void>;
+  getURL(): string;
   onClosed(cb: () => void): void;
   focus(): void;
   isDestroyed(): boolean;
@@ -160,6 +166,8 @@ export interface SecureWindowOptions {
   preloadPath?: string;
   partition?: string;
   show?: boolean;
+  /** Health-check windows run with JavaScript disabled (plan D-08). */
+  javascript?: boolean;
 }
 
 export interface WindowFactoryPort {

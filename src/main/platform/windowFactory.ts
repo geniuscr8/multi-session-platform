@@ -26,12 +26,14 @@ export function createWindowFactory(): WindowFactoryPort {
           webviewTag: false,
           allowRunningInsecureContent: false,
           experimentalFeatures: false,
+          ...(options.javascript !== undefined ? { javascript: options.javascript } : {}),
         },
       });
       return {
         contents: win.webContents,
         loadURL: (url) => win.loadURL(url),
         loadFile: (path) => win.loadFile(path),
+        getURL: () => win.webContents.getURL(),
         onClosed: (cb) => {
           win.on('closed', cb);
         },

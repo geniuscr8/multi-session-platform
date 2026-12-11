@@ -178,8 +178,8 @@ export const validators: ValidatorMap = {
   },
   'settings:reset': emptyPayload(),
   // stubs
-  'sessions:status': stubValidator(),
-  'sessions:checkNow': stubValidator(),
+  'sessions:status': validateId,
+  'sessions:checkNow': validateId,
   'sessions:clear': validateId,
   'sessions:listOpen': emptyPayload(),
   'sessions:closeWindow': validateId,

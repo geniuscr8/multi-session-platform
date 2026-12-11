@@ -255,6 +255,15 @@ export function createWebApi(storage: KeyValueStorage = window.localStorage): Ap
       },
     },
     sessions: {
+      status: (id) => {
+        const found = store.accounts.find((a) => a.id === id);
+        return Promise.resolve(
+          found !== undefined
+            ? ok({ healthStatus: found.healthStatus, lastVerifiedAt: found.lastVerifiedAt })
+            : fail('ACCOUNT_NOT_FOUND', 'Account not found.'),
+        );
+      },
+      checkNow: () => Promise.resolve(notReady()),
       listOpen: () => Promise.resolve(ok([])),
       clear: () => Promise.resolve(notReady()),
       closeWindow: () => Promise.resolve(notReady()),

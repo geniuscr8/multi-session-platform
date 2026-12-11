@@ -32,6 +32,8 @@ const api: Api = {
     reorder: (ids) => invoke(CHANNELS.accounts.reorder, { ids }),
   },
   sessions: {
+    status: (id) => invoke(CHANNELS.sessions.status, { id }),
+    checkNow: (id) => invoke(CHANNELS.sessions.checkNow, { id }),
     listOpen: () => invoke(CHANNELS.sessions.listOpen, {}),
     clear: (id) => invoke(CHANNELS.sessions.clear, { id }),
     closeWindow: (id) => invoke(CHANNELS.sessions.closeWindow, { id }),

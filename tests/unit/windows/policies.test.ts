@@ -23,6 +23,7 @@ class FakeSession implements SessionLike {
   setCertificateVerifyProc(): void {
     // not used by the app: certificate errors are denied by default
   }
+  webRequestOnCompleted(): void {}
   clearStorageData(): Promise<void> {
     return Promise.resolve();
   }

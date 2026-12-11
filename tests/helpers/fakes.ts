@@ -99,6 +99,18 @@ export class FakeSessionStore {
   storageCleared = 0;
   cacheCleared = 0;
   authCleared = 0;
+  private completedHandler:
+    | ((details: { url: string; statusCode: number; resourceType: string }) => void)
+    | null = null;
+  webRequestOnCompleted(
+    _urls: string[],
+    handler: (details: { url: string; statusCode: number; resourceType: string }) => void,
+  ): void {
+    this.completedHandler = handler;
+  }
+  emitCompleted(url: string, statusCode: number, resourceType = 'mainFrame'): void {
+    this.completedHandler?.({ url, statusCode, resourceType });
+  }
   clearStorageData(): Promise<void> {
     this.storageCleared += 1;
     return Promise.resolve();
@@ -154,11 +166,16 @@ export class FakeWindow implements WindowHandle {
   private beforeInputCb: ((input: { key: string; control: boolean; meta: boolean; alt: boolean }) => boolean) | null = null;
   readonly fakeContents = new FakeContents();
   readonly contents = this.fakeContents as unknown as ContentsLike;
-  constructor(public options: { width: number; height: number; x?: number; y?: number; title: string; preloadPath?: string; partition?: string; show?: boolean }) {}
+  constructor(public options: { width: number; height: number; x?: number; y?: number; title: string; preloadPath?: string; partition?: string; show?: boolean; javascript?: boolean }) {}
   loadURL(url: string): Promise<void> {
     this.loadedUrl = url;
     return Promise.resolve();
   }
+  getURL(): string {
+    return this.finalUrl ?? this.loadedUrl ?? '';
+  }
+  /** Test hook: simulate redirects by setting the final URL after load. */
+  finalUrl: string | null = null;
   loadFile(path: string): Promise<void> {
     this.loadedFile = path;
     return Promise.resolve();

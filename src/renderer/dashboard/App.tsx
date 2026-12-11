@@ -164,6 +164,27 @@ export function App() {
     }
   }
 
+  async function handleCheckNow(account: Account): Promise<void> {
+    try {
+      const status = await api.sessions.checkNow(account.id);
+      accounts.value = accounts.value.map((a) =>
+        a.id === account.id
+          ? { ...a, healthStatus: status.healthStatus, lastVerifiedAt: status.lastVerifiedAt }
+          : a,
+      );
+      showToast(
+        'info',
+        status.healthStatus === 'expired'
+          ? `${account.label} needs to sign in again.`
+          : status.healthStatus === 'healthy'
+            ? `${account.label} is signed in.`
+            : `Could not verify ${account.label}.`,
+      );
+    } catch (error) {
+      showToast('error', error instanceof ApiError ? error.message : 'Health check failed.');
+    }
+  }
+
   async function handleTogglePin(account: Account): Promise<void> {
     const updated = await api.accounts.update(account.id, { pinned: !account.pinned });
     accounts.value = accounts.value.map((a) => (a.id === account.id ? updated : a));
@@ -251,6 +272,7 @@ export function App() {
     onSettings: (a) => setSettingsAccount(accounts.value.find((x) => x.id === a.id) ?? a),
     onOpenExternal: (a) => void handleOpenExternal(a),
     onTogglePin: (a) => void handleTogglePin(a),
+    onCheckNow: (a) => void handleCheckNow(a),
     onMove: (a, dir) => void handleMove(a, dir),
     onRemove: requestRemove,
   };

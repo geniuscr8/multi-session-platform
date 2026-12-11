@@ -37,6 +37,7 @@ import { createTrayAdapter } from './platform/tray.js';
 import { TrayManager } from './system/tray.js';
 import { createNotificationAdapter } from './platform/notifications.js';
 import { NotificationService } from './system/notifications.js';
+import { HealthService, HealthScheduler } from './sessions/health.js';
 import { createScreenAdapter } from './platform/screen.js';
 import { createWindowStateTracker } from './windows/windowState.js';
 import { registerPrivilegedSchemes, createFaviconProtocol } from './platform/protocol.js';
@@ -159,11 +160,13 @@ void appAdapter.whenReady().then(async () => {
     });
   }
   const registry = new WindowRegistry();
+  let healthScheduler: HealthScheduler | null = null;
   const keyCache = new KeyCache();
   const lockState = new LockStateMachine({
     keyCache,
     clock,
     onLock: () => {
+      healthScheduler?.stop();
       registry.closeAll();
       closeWindow(dashboard);
       dashboard = null;
@@ -241,6 +244,7 @@ void appAdapter.whenReady().then(async () => {
       closeWindow(lockWindow);
       lockWindow = null;
       createDashboard();
+      healthScheduler?.start();
     },
     onSetupCompleted: () => {
       closeWindow(setupWindow);
@@ -396,6 +400,34 @@ void appAdapter.whenReady().then(async () => {
     dashboard?.focus();
   });
 
+  const healthService = new HealthService({
+    windowFactory,
+    sessionPort: createSessionAdapter(),
+    shell,
+    logger,
+    clock,
+    audit: noopAuditHook,
+    getConfig: () => holder.config.get(),
+    updateAccount: async (id, patch) => {
+      await holder.accounts.update(id, patch);
+    },
+    notifyExpired: (account) => {
+      void notifications.notify(
+        'sessionExpired',
+        'Session expired',
+        `${account.label} may need to sign in again.`,
+        { key: account.id, ms: 3_600_000, nowMs: clock.now().getTime() },
+      );
+    },
+    isUnlocked: () => lockState.isUnlocked(),
+  });
+  healthScheduler = new HealthScheduler({
+    service: healthService,
+    listAccounts: () => holder.accounts.list(),
+    getConfig: () => holder.config.get(),
+    isUnlocked: () => lockState.isUnlocked(),
+    logger,
+  });
   const emailCopy = new EmailCopyService({ clipboard: createClipboardAdapter() });
   const screenAdapter = createScreenAdapter();
   const windowStateTracker = createWindowStateTracker({
@@ -445,6 +477,7 @@ void appAdapter.whenReady().then(async () => {
     startedAtMs,
     clock,
     lock,
+    health: healthService,
     hotkeys: hotkeyManager,
     onAccountsChanged: () => {
       void trayManager.refresh();
@@ -473,6 +506,7 @@ void appAdapter.whenReady().then(async () => {
     },
   });
   autoLock.start();
+  if (lockState.isUnlocked()) healthScheduler.start();
 
   if (configuredAtBoot) {
     showLockWindow();

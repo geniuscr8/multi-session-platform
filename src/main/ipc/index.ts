@@ -9,6 +9,7 @@ import type { Perf } from '../system/perf.js';
 import type { RecoveryRegistry } from '../accounts/recovery.js';
 import type { LockService } from '../security/lockService.js';
 import type { HotkeyManager } from '../system/hotkeys.js';
+import type { HealthService } from '../sessions/health.js';
 import { registerAccountsChannels } from './channels/accounts.js';
 import { registerAppChannels } from './channels/app.js';
 import { registerAuditChannels } from './channels/audit.js';
@@ -47,6 +48,7 @@ export interface IpcDependencies {
   clock: ClockPort;
   lock: LockService;
   hotkeys?: HotkeyManager;
+  health: HealthService;
   onAccountsChanged?: () => void;
   onSettingsChanged?: (config: Config) => void;
   audit: AuditHook;
@@ -74,6 +76,7 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
     accounts: deps.accounts,
     clearSession: deps.clearSession,
     closeWindow: deps.closeWindow,
+    health: deps.health,
   });
   registerAuditChannels(handle);
   registerBackupChannels(handle);

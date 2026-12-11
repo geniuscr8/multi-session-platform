@@ -8,6 +8,7 @@ import type {
   Group,
   LockStatusInfo,
   NotificationEvent,
+  SessionStatusInfo,
 } from './types.js';
 
 /**
@@ -224,8 +225,8 @@ export interface ResponseMap {
   'groups:update': Group;
   'groups:remove': null;
   // sessions
-  'sessions:status': StubResponse;
-  'sessions:checkNow': StubResponse;
+  'sessions:status': SessionStatusInfo;
+  'sessions:checkNow': SessionStatusInfo;
   'sessions:clear': StubResponse;
   'sessions:listOpen': string[];
   'sessions:closeWindow': StubResponse;

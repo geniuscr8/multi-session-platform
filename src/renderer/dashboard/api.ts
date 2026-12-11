@@ -35,6 +35,8 @@ export const api = {
     reorder: (ids: string[]): Promise<null> => unwrap(window.api.accounts.reorder(ids)),
   },
   sessions: {
+    status: (id: string) => unwrap(window.api.sessions.status(id)),
+    checkNow: (id: string) => unwrap(window.api.sessions.checkNow(id)),
     listOpen: (): Promise<string[]> => unwrap(window.api.sessions.listOpen()),
     clear: (id: string): Promise<null> => unwrap(window.api.sessions.clear(id)),
     closeWindow: (id: string): Promise<null> => unwrap(window.api.sessions.closeWindow(id)),

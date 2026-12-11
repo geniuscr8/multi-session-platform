@@ -20,6 +20,12 @@ export interface AppPathsInfo {
 
 export type HealthStatus = 'unknown' | 'healthy' | 'expired' | 'error';
 
+/** Session health snapshot (plan §7.6 sessions:status/checkNow). */
+export interface SessionStatusInfo {
+  healthStatus: HealthStatus;
+  lastVerifiedAt: string | null;
+}
+
 /** Account window geometry (plan §7.2). */
 export interface WindowState {
   x: number;
@@ -228,6 +234,8 @@ export interface Api {
     changePassword: (oldPassword: string, newPassword: string) => Promise<IpcResult<null>>;
   };
   sessions: {
+    status: (id: string) => Promise<IpcResult<SessionStatusInfo>>;
+    checkNow: (id: string) => Promise<IpcResult<SessionStatusInfo>>;
     listOpen: () => Promise<IpcResult<string[]>>;
     clear: (id: string) => Promise<IpcResult<null>>;
     closeWindow: (id: string) => Promise<IpcResult<null>>;

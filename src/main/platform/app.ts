@@ -1,5 +1,6 @@
 import { app } from 'electron';
 import type { AppMetrics, AppPort } from './types.js';
+import { adaptElectronSession } from './session.js';
 
 function metrics(): AppMetrics[] {
   return app.getAppMetrics().map((metric) => ({
@@ -30,7 +31,7 @@ export function createAppAdapter(): AppPort {
     },
     onSessionCreated: (cb) => {
       app.on('session-created', (session) => {
-        cb(session);
+        cb(adaptElectronSession(session));
       });
     },
     getMetrics: metrics,

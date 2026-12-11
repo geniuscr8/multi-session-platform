@@ -153,6 +153,23 @@ export function Settings({ config, onSave, onBack }: SettingsProps) {
           />
           <span>Collapse sidebar</span>
         </label>
+        <label class="field">
+          <span>Session health checks</span>
+          <select
+            value={String(config.healthCheckMinutes)}
+            onChange={(e) => save({ healthCheckMinutes: Number(e.currentTarget.value) })}
+          >
+            <option value="0">Off</option>
+            <option value="30">Every 30 minutes</option>
+            <option value="60">Hourly</option>
+            <option value="240">Every 4 hours (recommended)</option>
+            <option value="1440">Daily</option>
+          </select>
+        </label>
+        <p class="muted field-note">
+          Checks make one request per account on its own signed-in window — no scripts, no form
+          submissions. Very short intervals can trigger site-side security checks.
+        </p>
         <label class="check">
           <input
             type="checkbox"

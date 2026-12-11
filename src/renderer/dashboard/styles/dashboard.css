@@ -1009,3 +1009,24 @@
 .check.is-disabled {
   opacity: 0.55;
 }
+
+.health-dot {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: -1px;
+  margin-right: 5px;
+}
+
+.health-dot.healthy { color: var(--success); }
+.health-dot.expired { color: #fbbf24; }
+.health-dot.error { color: var(--danger); }
+.health-dot.unknown { color: var(--muted); }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}

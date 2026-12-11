@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { ChevronDown, ChevronUp, Copy, Eraser, ExternalLink, Globe, MoreHorizontal, Pin, Settings2, Trash2 } from 'lucide-preact';
+import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Copy, Eraser, ExternalLink, Globe, HelpCircle, MoreHorizontal, Pin, RefreshCw, Settings2, Trash2, XCircle } from 'lucide-preact';
 import type { Account } from '../../../shared/types.js';
 
 export interface AccountCardHandlers {
@@ -9,6 +9,7 @@ export interface AccountCardHandlers {
   onSettings: (account: Account) => void;
   onOpenExternal: (account: Account) => void;
   onTogglePin: (account: Account) => void;
+  onCheckNow: (account: Account) => void;
   onMove: (account: Account, direction: 'up' | 'down') => void;
   onRemove: (account: Account) => void;
 }
@@ -61,6 +62,7 @@ export function AccountCard({ account, faviconsEnabled, handlers }: AccountCardP
           {account.label}
         </h2>
         <p class="muted card-host" title={account.url}>
+          <HealthIcon status={account.healthStatus} />
           {accountHost(account)}
         </p>
         {account.email !== null ? <p class="card-email">{account.email}</p> : null}
@@ -117,6 +119,9 @@ export function AccountCard({ account, faviconsEnabled, handlers }: AccountCardP
               <button type="button" role="menuitem" onClick={close((a) => handlers.onCopyEmail(a))}>
                 <Copy size={14} aria-hidden="true" /> Copy email
               </button>
+              <button type="button" role="menuitem" onClick={close((a) => handlers.onCheckNow(a))}>
+                <RefreshCw size={14} aria-hidden="true" /> Check session now
+              </button>
               <button type="button" role="menuitem" onClick={close((a) => handlers.onClear(a))}>
                 <Eraser size={14} aria-hidden="true" /> Clear session
               </button>
@@ -134,4 +139,35 @@ export function AccountCard({ account, faviconsEnabled, handlers }: AccountCardP
       </div>
     </article>
   );
+}
+
+
+function HealthIcon({ status }: { status: Account['healthStatus'] }) {
+  const base = { size: 12, 'aria-hidden': true } as const;
+  switch (status) {
+    case 'healthy':
+      return (
+        <span class="health-dot healthy" title="Signed in">
+          <CheckCircle2 {...base} /> <span class="sr-only">Signed in</span>
+        </span>
+      );
+    case 'expired':
+      return (
+        <span class="health-dot expired" title="Session expired — sign in again">
+          <AlertTriangle {...base} /> <span class="sr-only">Session expired</span>
+        </span>
+      );
+    case 'error':
+      return (
+        <span class="health-dot error" title="Health check error">
+          <XCircle {...base} /> <span class="sr-only">Check error</span>
+        </span>
+      );
+    default:
+      return (
+        <span class="health-dot unknown" title="Not checked yet">
+          <HelpCircle {...base} /> <span class="sr-only">Not checked</span>
+        </span>
+      );
+  }
 }

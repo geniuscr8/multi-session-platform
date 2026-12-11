@@ -12,12 +12,13 @@ import type { AuditHook } from '../../src/main/ipc/handler.js';
 import type { IpcMainPort } from '../../src/main/platform/types.js';
 import type { ChannelId, ResponseMap } from '../../src/shared/ipc-contract.js';
 import type { IpcResult } from '../../src/shared/types.js';
-import { FakeApp, FakeHotkeyPort, FakeKdf } from './fakes.js';
+import { FakeApp, FakeHotkeyPort, FakeKdf, FakeWindowFactory } from './fakes.js';
 import { HotkeyManager } from '../../src/main/system/hotkeys.js';
 import { KeyCache } from '../../src/main/security/keyCache.js';
 import { LockStateMachine } from '../../src/main/security/lockState.js';
 import { createLockService } from '../../src/main/security/lockService.js';
 import { EmailCopyService } from '../../src/main/features/emailCopy.js';
+import { HealthService } from '../../src/main/sessions/health.js';
 import { FakeClipboard } from './fakes.js';
 import { makeStorageContext } from './storage.js';
 
@@ -119,6 +120,20 @@ export function makeIpcHarness() {
       clearTimeout: () => undefined,
     },
   });
+  const health = new HealthService({
+    windowFactory: new FakeWindowFactory(),
+    sessionPort,
+    shell: { openExternal: () => Promise.resolve() },
+    logger: ctx.logger,
+    clock: ctx.clock,
+    audit,
+    getConfig: () => holder.config.get(),
+    updateAccount: async (id, patch) => {
+      await holder.accounts.update(id, patch);
+    },
+    notifyExpired: () => undefined,
+    isUnlocked: () => true,
+  });
   const cleanupDeps = {
     registry,
     sessionPort,
@@ -153,6 +168,7 @@ export function makeIpcHarness() {
     recovery: ctx.recovery,
     startedAtMs: 0,
     lock,
+    health,
     hotkeys: hotkeyManager,
     clock: ctx.clock,
     audit,
