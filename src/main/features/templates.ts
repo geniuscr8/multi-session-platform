@@ -33,6 +33,7 @@ export interface TemplateStore {
   add(template: Template): Promise<Template>;
   update(id: string, patch: Partial<Pick<Template, 'label' | 'accountIds' | 'staggerMs'>>): Promise<Template>;
   remove(id: string): Promise<void>;
+  saveAll(templates: Template[]): Promise<void>;
 }
 
 export function validateTemplate(value: unknown): { ok: true; value: Template } | { ok: false } {
@@ -119,6 +120,7 @@ export function createTemplateStore(deps: TemplateStoreDeps): TemplateStore {
         all[index] = next;
         return { next: all, result: next };
       }),
+    saveAll: (templates) => store.save(templates),
     remove: (id) =>
       store.mutate((templates) => {
         if (!templates.some((t) => t.id === id)) {

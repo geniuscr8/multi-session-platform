@@ -1,12 +1,13 @@
 import type { Account, WorkspaceOpenResult, WorkspaceSlot } from '../../../shared/types.js';
 import type { CrashRecordService } from '../../system/crashRecord.js';
+import type { RecoveryCenterService } from '../../features/recoveryCenter.js';
 import type { WindowRegistry } from '../../windows/registry.js';
 import type { HandleFn } from '../handler.js';
-import { registerStub } from '../handler.js';
 
 /** Crash recovery channels (plan Phase 26); rollback/repair arrive in Phase 31. */
 export interface RecoveryChannelDeps {
   crashRecord: CrashRecordService;
+  center: RecoveryCenterService;
   getAccount: (id: string) => Promise<Account>;
   openAccount: (account: Account) => string;
   registry: WindowRegistry;
@@ -26,7 +27,14 @@ export function registerRecoveryChannels(
     const entries = deps.crashRecord.wasCrashed
       ? await deps.crashRecord.loadLastSession()
       : [];
-    return { crashedLastRun: deps.crashRecord.wasCrashed, entries };
+    const summary = await deps.center.crashHistorySummary();
+    return {
+      crashedLastRun: deps.crashRecord.wasCrashed,
+      entries,
+      crashDumpCount: summary.crashDumpCount,
+      crashEventCount: summary.crashEventCount,
+      latestCrashAt: summary.latestCrashAt,
+    };
   });
 
   handle('recovery:reopenLastSession', async ({ ids, ignore }) => {
@@ -74,10 +82,13 @@ export function registerRecoveryChannels(
     return result;
   });
 
-  // TODO(Phase 31): rollback, store repair/reset in the Recovery Center.
-  registerStub(handle, 'recovery:rollback');
-  registerStub(handle, 'recovery:repairStore');
-  registerStub(handle, 'recovery:resetStore');
+  handle('recovery:rollback', ({ filename, password }) =>
+    deps.center.rollback(filename, password),
+  );
+  handle('recovery:repairStore', ({ store }) => deps.center.repairStore(store));
+  handle('recovery:resetStore', ({ store, confirm }) =>
+    deps.center.resetStore(store, confirm),
+  );
 }
 
 export type { WorkspaceSlot };

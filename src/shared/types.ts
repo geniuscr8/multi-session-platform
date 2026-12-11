@@ -311,6 +311,17 @@ export interface BackupVerifyResult {
 export interface CrashHistoryInfo {
   crashedLastRun: boolean;
   entries: WorkspaceSlot[];
+  crashDumpCount?: number;
+  crashEventCount?: number;
+  latestCrashAt?: string | null;
+}
+
+export interface RecoveryRepairResult {
+  events: HealEvent[];
+}
+
+export interface RecoveryResetResult {
+  backup: string;
 }
 
 export interface HealEvent {
@@ -500,6 +511,9 @@ export interface Api {
   recovery: {
     crashHistory: () => Promise<IpcResult<CrashHistoryInfo>>;
     reopenLastSession: (input: { ids?: string[]; ignore?: boolean }) => Promise<IpcResult<WorkspaceOpenResult>>;
+    rollback: (input: { filename: string; password?: string }) => Promise<IpcResult<BackupRestoreResult>>;
+    repairStore: (store: string) => Promise<IpcResult<RecoveryRepairResult>>;
+    resetStore: (store: string, confirm: string) => Promise<IpcResult<RecoveryResetResult>>;
   };
   integrity: {
     run: () => Promise<IpcResult<IntegrityReport>>;

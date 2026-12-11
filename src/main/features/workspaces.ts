@@ -30,6 +30,7 @@ export interface WorkspaceStore {
   add(workspace: Workspace): Promise<Workspace>;
   update(id: string, patch: Partial<Pick<Workspace, 'label' | 'slots'>>): Promise<Workspace>;
   remove(id: string): Promise<void>;
+  saveAll(workspaces: Workspace[]): Promise<void>;
 }
 
 function isSlot(value: unknown): value is WorkspaceSlot {
@@ -124,6 +125,7 @@ export function createWorkspaceStore(deps: WorkspaceStoreDeps): WorkspaceStore {
         all[index] = next;
         return { next: all, result: next };
       }),
+    saveAll: (workspaces) => store.save(workspaces),
     remove: (id) =>
       store.mutate((workspaces) => {
         if (!workspaces.some((w) => w.id === id)) {

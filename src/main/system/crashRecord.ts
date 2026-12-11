@@ -35,6 +35,13 @@ const decoder = new TextDecoder();
 export class CrashRecordService {
   private suspended = false;
   private crashedLastRun = false;
+
+  /** Clear the in-memory crash flag after it has been audited once. */
+  consumeCrashFlag(): boolean {
+    const was = this.crashedLastRun;
+    this.crashedLastRun = false;
+    return was;
+  }
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly deps: CrashRecordDeps) {}

@@ -326,6 +326,7 @@ export class FakePower implements PowerPort {
 export class FakeFileSystem implements FileSystemPort {
   files = new Map<string, string>();
   readonly bytes = new Map<string, Uint8Array>();
+  private readonly mtimes = new Map<string, number>();
   private counter = 0;
   readText(path: string): Promise<string> {
     const data = this.files.get(path);
@@ -339,10 +340,12 @@ export class FakeFileSystem implements FileSystemPort {
   }
   writeBytes(path: string, data: Uint8Array): Promise<void> {
     this.bytes.set(path, data.slice());
+    this.mtimes.set(path, this.clockNow);
     return Promise.resolve();
   }
   writeText(path: string, data: string): Promise<void> {
     this.files.set(path, data);
+    this.mtimes.set(path, this.clockNow);
     return Promise.resolve();
   }
   appendText(path: string, data: string): Promise<void> {
@@ -417,7 +420,7 @@ export class FakeFileSystem implements FileSystemPort {
     if (data === undefined) return Promise.reject(new Error(`ENOENT ${path}`));
     const size =
       data instanceof Uint8Array ? data.length : new TextEncoder().encode(data).length;
-    return Promise.resolve({ size, mtimeMs: this.clockNow });
+    return Promise.resolve({ size, mtimeMs: this.mtimes.get(path) ?? this.clockNow });
   }
   /** Mutable clock for stat() in tests (defaults to a fixed epoch). */
   clockNow = 1_700_000_000_000;

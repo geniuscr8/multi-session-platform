@@ -83,6 +83,9 @@ const api: Api = {
   recovery: {
     crashHistory: () => invoke(CHANNELS.recovery.crashHistory, {}),
     reopenLastSession: (input) => invoke(CHANNELS.recovery.reopenLastSession, input),
+    rollback: (input) => invoke(CHANNELS.recovery.rollback, input),
+    repairStore: (store) => invoke(CHANNELS.recovery.repairStore, { store }),
+    resetStore: (store, confirm) => invoke(CHANNELS.recovery.resetStore, { store, confirm }),
   },
   integrity: {
     run: () => invoke(CHANNELS.integrity.run, {}),

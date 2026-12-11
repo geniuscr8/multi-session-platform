@@ -63,7 +63,7 @@ describe('templates and bulk open (plan Phase 22)', () => {
 
     let release: (() => void) | null = null;
     const slow = new TemplateService({
-      store: () => ({ list: () => Promise.resolve([template]), get: () => Promise.resolve(template), add: () => Promise.reject(new Error('n/a')), update: () => Promise.reject(new Error('n/a')), remove: () => Promise.reject(new Error('n/a')) }),
+      store: () => ({ list: () => Promise.resolve([template]), get: () => Promise.resolve(template), add: () => Promise.reject(new Error('n/a')), update: () => Promise.reject(new Error('n/a')), remove: () => Promise.reject(new Error('n/a')), saveAll: () => Promise.reject(new Error('n/a')) }),
       getAccount: (id) => accounts.get(id),
       openAccount: (account) => account.id,
       registry: new WindowRegistry(),

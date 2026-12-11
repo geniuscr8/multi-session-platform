@@ -26,6 +26,7 @@ import type { Account } from '../../src/shared/types.js';
 import { RestoreService } from '../../src/main/backup/restore.js';
 import { SelfHealService } from '../../src/main/backup/selfHeal.js';
 import { IntegrityService } from '../../src/main/backup/integrity.js';
+import { RecoveryCenterService } from '../../src/main/features/recoveryCenter.js';
 import { DiagnosticsService } from '../../src/main/features/diagnostics.js';
 import { AuditExportService } from '../../src/main/backup/auditExport.js';
 import { AdblockService } from '../../src/main/features/adblock.js';
@@ -277,6 +278,23 @@ export function makeIpcHarness() {
     getAppVersion: () => 'test',
     getConfig: () => holder.config.get(),
   });
+  const recoveryCenter = new RecoveryCenterService({
+    heal: healService,
+    backup: backupService,
+    restore: restoreService,
+    auditLog,
+    audit: auditHook,
+    fs: ctx.fs,
+    clock: ctx.clock,
+    logger: ctx.logger,
+    paths: ctx.paths,
+    registry,
+    accounts: () => holder.accounts,
+    groups: () => holder.groups,
+    config: () => holder.config,
+    workspaces: () => holder.workspaces,
+    templates: () => holder.templates,
+  });
   const diagnosticsService = new DiagnosticsService({
     app,
     perf,
@@ -354,6 +372,7 @@ export function makeIpcHarness() {
     diagnostics: diagnosticsService,
     crashRecovery: {
       crashRecord,
+      center: recoveryCenter,
       getAccount: (id) => holder.accounts.get(id),
       openAccount: (account) => {
         openedAccounts.push(account);
@@ -379,5 +398,5 @@ export function makeIpcHarness() {
       openCrashesFolder: () => { wipeCalls.crashesOpened.push(ctx.paths.crashesDir); return Promise.resolve(); },
     },
   });
-  return { ipc, app, audit, ctx, holder, accounts: holder.accounts, groups: holder.groups, config: holder.config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState, clipboard, scheduledClears, emailCopy, externalOpened, auditLog, workspaces, templates, backupService, restoreService, healService, integrityService, diagnosticsService, auditExportService, crashRecord, openedAccounts, hotkeyPort, hotkeyManager, hotkeyCalls, wipeCalls };
+  return { ipc, app, audit, ctx, holder, accounts: holder.accounts, groups: holder.groups, config: holder.config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState, clipboard, scheduledClears, emailCopy, externalOpened, auditLog, workspaces, templates, backupService, restoreService, healService, integrityService, diagnosticsService, auditExportService, crashRecord, recoveryCenter, openedAccounts, hotkeyPort, hotkeyManager, hotkeyCalls, wipeCalls };
 }

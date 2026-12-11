@@ -18,6 +18,7 @@ import { Settings } from './pages/Settings.js';
 import { AuditLogPage } from './pages/AuditLogPage.js';
 import { StoragePage } from './pages/StoragePage.js';
 import { DiagnosticsPage } from './pages/DiagnosticsPage.js';
+import { RecoveryCenterPage } from './pages/RecoveryCenterPage.js';
 import { HealReportModal } from './components/HealReportModal.js';
 import { navigate, route } from './router.js';
 import { applyVisibleReorder, rangeBetween } from './dashboardData.js';
@@ -512,6 +513,13 @@ export function App() {
       >
         Diagnostics
       </button>
+      <button
+        type="button"
+        class="btn btn-ghost header-settings-btn"
+        onClick={() => navigate('recovery')}
+      >
+        Recovery
+      </button>
       {healEvents !== null ? (
         <HealReportModal
           events={healEvents}
@@ -522,7 +530,13 @@ export function App() {
           }}
         />
       ) : null}
-      {route.value === 'diagnostics' ? (
+      {route.value === 'recovery' ? (
+        <RecoveryCenterPage
+          onBack={() => navigate('dashboard')}
+          onOpenStorage={() => navigate('storage')}
+          onOpenSettings={() => navigate('settings')}
+        />
+      ) : route.value === 'diagnostics' ? (
         <DiagnosticsPage
           onBack={() => navigate('dashboard')}
           onOpenStorage={() => navigate('storage')}

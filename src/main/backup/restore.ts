@@ -11,6 +11,7 @@ import type { WindowRegistry } from '../windows/registry.js';
 import { newPartitionKey } from '../sessions/partitions.js';
 import type { BackupService } from './autoBackup.js';
 import type { BackupManifest, BackupPayload } from './bundle.js';
+import type { BackupKind } from '../../shared/types.js';
 import type { Account, BackupRestoreResult, Group } from '../../shared/types.js';
 
 /**
@@ -55,11 +56,12 @@ export class RestoreService {
     filename: string,
     mode: RestoreMode,
     password?: string,
+    preBackupKind: BackupKind = 'pre-restore',
   ): Promise<BackupRestoreResult> {
     const { backup, fs, paths, clock } = this.deps;
     const { payload } = await backup.decryptFile(filename, password);
 
-    const preRestore = await backup.createVerified('pre-restore');
+    const preRestore = await backup.createVerified(preBackupKind);
 
     const markerPath = `${paths.transactionsDir}/${MARKER}`;
     await fs.mkdir(paths.transactionsDir);

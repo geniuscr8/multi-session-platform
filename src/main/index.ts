@@ -43,6 +43,7 @@ import { BackupService, AutoBackupScheduler } from './backup/autoBackup.js';
 import { RestoreService } from './backup/restore.js';
 import { SelfHealService } from './backup/selfHeal.js';
 import { IntegrityService } from './backup/integrity.js';
+import { RecoveryCenterService } from './features/recoveryCenter.js';
 import { DiagnosticsService } from './features/diagnostics.js';
 import { AuditExportService } from './backup/auditExport.js';
 import { CrashRecordService } from './system/crashRecord.js';
@@ -309,6 +310,9 @@ void appAdapter.whenReady().then(async () => {
     onUnlocked: async (ark) => {
       await recreateEncryptedStores(holder, storeSetDeps, ark);
       config = await holder.config.get();
+      if (crashRecord.consumeCrashFlag()) {
+        auditHook.record('crash.detected', null, {});
+      }
       hotkeyManager.reregister(config.hotkeys);
       if (config.crashDumpsEnabled && !crashStarted) {
         crashStarted = true;
@@ -559,6 +563,23 @@ void appAdapter.whenReady().then(async () => {
     getPartitionKeys: () => holder.accounts.list().then((list) => list.map((a) => a.partitionKey)),
   });
   integrityServiceRef = integrityService;
+  const recoveryCenter = new RecoveryCenterService({
+    heal: healService,
+    backup: backupService,
+    restore: restoreService,
+    auditLog,
+    audit: auditHook,
+    fs,
+    clock,
+    logger,
+    paths,
+    registry,
+    accounts: () => holder.accounts,
+    groups: () => holder.groups,
+    config: () => holder.config,
+    workspaces: () => holder.workspaces,
+    templates: () => holder.templates,
+  });
   const diagnosticsService = new DiagnosticsService({
     app: appAdapter,
     perf,
@@ -750,6 +771,7 @@ void appAdapter.whenReady().then(async () => {
     diagnostics: diagnosticsService,
     crashRecovery: {
       crashRecord,
+      center: recoveryCenter,
       getAccount: (id) => holder.accounts.get(id),
       openAccount: (account) =>
         openAccountWindow(account, {

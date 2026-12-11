@@ -292,7 +292,20 @@ export const validators: ValidatorMap = {
     if (ignore !== undefined && typeof ignore !== 'boolean') return invalid();
     return { ok: true, value: rec };
   },
-  'recovery:rollback': stubValidator(),
-  'recovery:repairStore': stubValidator(),
-  'recovery:resetStore': stubValidator(),
+  'recovery:rollback': (payload) => {
+    const rec = keysOk(payload, ['filename'], ['password']);
+    if (rec === null || typeof rec['filename'] !== 'string') return invalid();
+    if (rec['password'] !== undefined && typeof rec['password'] !== 'string') return invalid();
+    return { ok: true, value: rec as never };
+  },
+  'recovery:repairStore': (payload) => {
+    const rec = keysOk(payload, ['store']);
+    if (rec === null || typeof rec['store'] !== 'string') return invalid();
+    return { ok: true, value: { store: rec['store'] } };
+  },
+  'recovery:resetStore': (payload) => {
+    const rec = keysOk(payload, ['store', 'confirm']);
+    if (rec === null || typeof rec['store'] !== 'string' || typeof rec['confirm'] !== 'string') return invalid();
+    return { ok: true, value: { store: rec['store'], confirm: rec['confirm'] } };
+  },
 };

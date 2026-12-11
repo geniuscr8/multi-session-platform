@@ -1,5 +1,5 @@
 import type { ErrorCode } from '../../shared/errorCodes.js';
-import type { Account, AccountPatch, AuditExportResult, AuditListResult, AuditVerifyResult, BackupInfo, BackupRestoreResult, BackupVerifyResult, BulkOpenResult, Config, CrashHistoryInfo, DiagnosticsSnapshot, Group, IntegrityCleanResult, IntegrityReport, IpcResult, Template, Workspace, WorkspaceOpenResult } from '../../shared/types.js';
+import type { Account, AccountPatch, AuditExportResult, AuditListResult, AuditVerifyResult, BackupInfo, BackupRestoreResult, BackupVerifyResult, BulkOpenResult, Config, CrashHistoryInfo, DiagnosticsSnapshot, Group, IntegrityCleanResult, IntegrityReport, IpcResult, RecoveryRepairResult, RecoveryResetResult, Template, Workspace, WorkspaceOpenResult } from '../../shared/types.js';
 
 /** Typed error thrown by the renderer API wrapper on `ok: false`. */
 export class ApiError extends Error {
@@ -87,6 +87,12 @@ export const api = {
     crashHistory: (): Promise<CrashHistoryInfo> => unwrap(window.api.recovery.crashHistory()),
     reopenLastSession: (input: { ids?: string[]; ignore?: boolean }): Promise<WorkspaceOpenResult> =>
       unwrap(window.api.recovery.reopenLastSession(input)),
+    rollback: (input: { filename: string; password?: string }): Promise<BackupRestoreResult> =>
+      unwrap(window.api.recovery.rollback(input)),
+    repairStore: (store: string): Promise<RecoveryRepairResult> =>
+      unwrap(window.api.recovery.repairStore(store)),
+    resetStore: (store: string, confirm: string): Promise<RecoveryResetResult> =>
+      unwrap(window.api.recovery.resetStore(store, confirm)),
   },
   integrity: {
     run: (): Promise<IntegrityReport> => unwrap(window.api.integrity.run()),

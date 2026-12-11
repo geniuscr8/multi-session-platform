@@ -18,6 +18,8 @@ import type {
   BackupRestoreResult,
   BackupVerifyResult,
   CrashHistoryInfo,
+  RecoveryRepairResult,
+  RecoveryResetResult,
   SessionStatusInfo,
   Template,
   Workspace,
@@ -211,9 +213,9 @@ export interface RequestMap {
   // recovery
   'recovery:crashHistory': Record<string, never>;
   'recovery:reopenLastSession': { ids?: string[]; ignore?: boolean };
-  'recovery:rollback': StubRequest;
-  'recovery:repairStore': StubRequest;
-  'recovery:resetStore': StubRequest;
+  'recovery:rollback': { filename: string; password?: string };
+  'recovery:repairStore': { store: string };
+  'recovery:resetStore': { store: string; confirm: string };
 }
 
 export interface ResponseMap {
@@ -292,9 +294,9 @@ export interface ResponseMap {
   // recovery
   'recovery:crashHistory': CrashHistoryInfo;
   'recovery:reopenLastSession': WorkspaceOpenResult;
-  'recovery:rollback': StubResponse;
-  'recovery:repairStore': StubResponse;
-  'recovery:resetStore': StubResponse;
+  'recovery:rollback': BackupRestoreResult;
+  'recovery:repairStore': RecoveryRepairResult;
+  'recovery:resetStore': RecoveryResetResult;
 }
 
 /** Every channel id, as a union of string literals. */

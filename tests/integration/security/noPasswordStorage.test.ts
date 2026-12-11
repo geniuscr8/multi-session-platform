@@ -43,7 +43,7 @@ describe('no password storage (plan Phase 18 gate)', () => {
   it('only the password-policy module names a password field for input', () => {
     // lock:setup/unlock payloads carry a password by design (typed input,
     // never persisted); nothing else may define one.
-    const allowed = ['ipc-contract.ts', 'types.ts', 'preload/index.ts', 'lockService.ts', 'validators.ts', 'autoBackup.ts', 'restore.ts', 'api.ts', 'auditExport.ts'];
+    const allowed = ['ipc-contract.ts', 'types.ts', 'preload/index.ts', 'lockService.ts', 'validators.ts', 'autoBackup.ts', 'restore.ts', 'api.ts', 'auditExport.ts', 'recoveryCenter.ts'];
     for (const { file, text } of corpus) {
       if (allowed.some((name) => file.endsWith(name))) continue;
       if (file.includes('/renderer/setup/') || file.includes('/renderer/lock/')) continue;
