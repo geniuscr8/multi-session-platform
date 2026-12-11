@@ -66,6 +66,17 @@ export class FakeApp implements AppPort {
   emitWillQuit(): void {
     this.willQuitCb?.();
   }
+  singleInstanceLock = true;
+  private secondInstanceCb: (() => void) | null = null;
+  requestSingleInstanceLock(): boolean {
+    return this.singleInstanceLock;
+  }
+  onSecondInstance(cb: () => void): void {
+    this.secondInstanceCb = cb;
+  }
+  emitSecondInstance(): void {
+    this.secondInstanceCb?.();
+  }
   onSessionCreated(cb: (session: SessionLike) => void): void {
     this.sessionCreatedCb = cb;
   }
@@ -169,8 +180,13 @@ export class FakeWindow implements WindowHandle {
     this.shown = false;
   }
   close(): void {
+    if (this.closeAttemptCb?.() === true) return;
     this.closed = true;
     for (const cb of this.closeCallbacks) cb();
+  }
+  private closeAttemptCb: (() => boolean) | null = null;
+  onCloseAttempt(cb: () => boolean): void {
+    this.closeAttemptCb = cb;
   }
   webContentsId(): number {
     return 1;

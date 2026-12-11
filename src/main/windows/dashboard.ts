@@ -14,6 +14,8 @@ export interface DashboardWindowDeps {
   loadFile: string;
   logger: Logger;
   shell: ShellPort;
+  /** Return true to prevent closing (close-to-tray, plan Phase 14). */
+  onCloseAttempt?: () => boolean;
 }
 
 /** True for the app's own origin (dev server) or packaged file: URLs. */
@@ -42,6 +44,10 @@ export function createDashboardWindow(deps: DashboardWindowDeps): WindowHandle {
     isDashboardUrl: (url) => isDashboardUrl(url, deps.devUrl),
     openPopup: () => false,
   });
+  if (deps.onCloseAttempt !== undefined) {
+    const onCloseAttempt = deps.onCloseAttempt;
+    win.onCloseAttempt(onCloseAttempt);
+  }
   if (deps.devUrl !== undefined) {
     void win.loadURL(deps.devUrl);
   } else {

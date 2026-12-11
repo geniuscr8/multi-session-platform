@@ -8,6 +8,7 @@ export interface SettingsChannelDeps {
   config: () => ConfigStore;
   audit: AuditHook;
   hotkeys?: HotkeyManager;
+  onSettingsChanged?: (config: Config) => void;
 }
 
 export function registerSettingsChannels(handle: HandleFn, deps: SettingsChannelDeps): void {
@@ -28,12 +29,14 @@ export function registerSettingsChannels(handle: HandleFn, deps: SettingsChannel
         throw new AppError('CONFIG_VALUE_INVALID');
       }
     }
+    deps.onSettingsChanged?.(config);
     // TODO(Phase 19): typed detail allowlist for settings.change.
     deps.audit.record('settings.change', null, { count: Object.keys(patch).length });
     return config;
   });
   handle('settings:reset', async () => {
     const config = await deps.config().reset();
+    deps.onSettingsChanged?.(config);
     deps.hotkeys?.reregister(config.hotkeys);
     return config;
   });

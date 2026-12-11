@@ -21,6 +21,10 @@ export function createAppAdapter(): AppPort {
     onWillQuit: (cb) => {
       app.on('will-quit', cb);
     },
+    requestSingleInstanceLock: () => app.requestSingleInstanceLock(),
+    onSecondInstance: (cb) => {
+      app.on('second-instance', cb);
+    },
     onActivate: (cb) => {
       app.on('activate', cb);
     },

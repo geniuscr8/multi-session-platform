@@ -2,6 +2,7 @@ import type { AccountsStore } from '../accounts/store.js';
 import type { ConfigStore } from '../accounts/configStore.js';
 import type { GroupStore } from '../accounts/groupStore.js';
 import type { Account } from '../../shared/types.js';
+import type { Account, Config } from '../../shared/types.js';
 import type { AppPort, ClockPort, IpcMainPort } from '../platform/types.js';
 import type { AppPaths } from '../system/paths.js';
 import type { WindowRegistry } from '../windows/registry.js';
@@ -47,6 +48,8 @@ export interface IpcDependencies {
   clock: ClockPort;
   lock: LockService;
   hotkeys?: HotkeyManager;
+  onAccountsChanged?: () => void;
+  onSettingsChanged?: (config: Config) => void;
   audit: AuditHook;
 }
 
@@ -62,9 +65,10 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
     removeAccount: deps.removeAccount,
     copyEmail: deps.copyEmail,
     openExternal: deps.openExternal,
+    ...(deps.onAccountsChanged !== undefined ? { onAccountsChanged: deps.onAccountsChanged } : {}),
   });
   registerGroupsChannels(handle, { groups: deps.groups });
-  registerSettingsChannels(handle, { config: deps.config, audit: deps.audit, ...(deps.hotkeys !== undefined ? { hotkeys: deps.hotkeys } : {}) });
+  registerSettingsChannels(handle, { config: deps.config, audit: deps.audit, ...(deps.hotkeys !== undefined ? { hotkeys: deps.hotkeys } : {}), ...(deps.onSettingsChanged !== undefined ? { onSettingsChanged: deps.onSettingsChanged } : {}) });
   registerLockChannels(handle, { lock: deps.lock });
   registerSessionsChannels(handle, {
     registry: deps.registry,

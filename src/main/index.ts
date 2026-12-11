@@ -33,6 +33,10 @@ import { createPowerAdapter } from './platform/powerMonitor.js';
 import { createAutoLock } from './security/autoLock.js';
 import { createHotkeyAdapter } from './platform/hotkeys.js';
 import { HotkeyManager } from './system/hotkeys.js';
+import { createTrayAdapter } from './platform/tray.js';
+import { TrayManager } from './system/tray.js';
+import { createNotificationAdapter } from './platform/notifications.js';
+import { NotificationService } from './system/notifications.js';
 import { createScreenAdapter } from './platform/screen.js';
 import { createWindowStateTracker } from './windows/windowState.js';
 import { registerPrivilegedSchemes, createFaviconProtocol } from './platform/protocol.js';
@@ -48,11 +52,13 @@ import type { WindowHandle } from './platform/types.js';
 const appAdapter = createAppAdapter();
 const windowFactory = createWindowFactory();
 registerPrivilegedSchemes();
+const hasSingleInstanceLock = appAdapter.requestSingleInstanceLock();
+if (!hasSingleInstanceLock) appAdapter.quit();
 
 let dashboard: WindowHandle | null = null;
 let setupWindow: WindowHandle | null = null;
 let lockWindow: WindowHandle | null = null;
-let dashboardDeps: { devUrl?: string; loadFile: string } | null = null;
+let dashboardDeps: { devUrl?: string; loadFile: string; onCloseAttempt?: () => boolean } | null = null;
 let setupDeps: Parameters<typeof createSetupWindow>[0] | null = null;
 let lockDeps: Parameters<typeof createLockWindow>[0] | null = null;
 
@@ -86,6 +92,7 @@ function showLockWindow(): void {
 
 function createDashboard(): void {
   if (dashboard !== null && !dashboard.isDestroyed()) {
+    dashboard.show();
     dashboard.focus();
     return;
   }
@@ -94,6 +101,7 @@ function createDashboard(): void {
     windowFactory,
     preloadPath: join(__dirname, '../preload/index.js'),
     ...(dashboardDeps.devUrl !== undefined ? { devUrl: dashboardDeps.devUrl } : {}),
+    ...(dashboardDeps.onCloseAttempt !== undefined ? { onCloseAttempt: dashboardDeps.onCloseAttempt } : {}),
     loadFile: dashboardDeps.loadFile,
     logger: activeLogger,
     shell: createShellAdapter(),
@@ -125,6 +133,7 @@ let activeLogger: ReturnType<typeof createLogger> = {
 };
 
 void appAdapter.whenReady().then(async () => {
+  if (!hasSingleInstanceLock) return;
   const paths = createPaths(appAdapter.getUserDataPath());
   const fs = createFileSystemAdapter();
   const clock = createClock();
@@ -210,7 +219,11 @@ void appAdapter.whenReady().then(async () => {
     },
   });
   hotkeyManager.registerAll(config.hotkeys);
-  appAdapter.onWillQuit(() => hotkeyManager.unregisterAll());
+  appAdapter.onWillQuit(() => {
+    quitting = true;
+    trayManager.destroy();
+    hotkeyManager.unregisterAll();
+  });
   const lock = createLockService({
     fs,
     random: createRandomSource(),
@@ -271,6 +284,14 @@ void appAdapter.whenReady().then(async () => {
     shell,
   };
 
+  dashboardDeps.onCloseAttempt = () => {
+    if (quitting) return false;
+    if (!config.closeToTray || !trayManager.active) return false;
+    dashboard?.hide();
+    if (config.lockOnTray) void lock.lock();
+    return true;
+  };
+
   // Every partition gets its policy before any content loads (SEC-11).
   const policyDeps = {
     logger,
@@ -281,6 +302,98 @@ void appAdapter.whenReady().then(async () => {
   };
   appAdapter.onSessionCreated((session) => {
     applySessionPolicy(session, policyDeps);
+  });
+
+  let quitting = false;
+  const notifications = new NotificationService({
+    notifications: createNotificationAdapter(),
+    getConfig: () => holder.config.get(),
+    focusDashboard: () => {
+      if (lockState.isConfigured() && !lockState.isUnlocked()) {
+        showLockWindow();
+        return;
+      }
+      createDashboard();
+      dashboard?.show();
+      dashboard?.focus();
+    },
+  });
+  const focusDashboardWindow = (): void => {
+    if (lockState.isConfigured() && !lockState.isUnlocked()) {
+      showLockWindow();
+      return;
+    }
+    createDashboard();
+    dashboard?.show();
+    dashboard?.focus();
+  };
+  const trayManager = new TrayManager({
+    trayPort: createTrayAdapter(),
+    iconPath: join(__dirname, '../../assets/icons/tray.ico'),
+    logger,
+    getAccounts: () => holder.accounts.list(),
+    getConfig: () => holder.config.get(),
+    isUnlocked: () => lockState.isUnlocked(),
+    isConfigured: () => lockState.isConfigured(),
+    openDashboard: focusDashboardWindow,
+    openPalette: () => {
+      focusDashboardWindow();
+      dashboard?.send('notifications:event', {
+        type: 'openPalette',
+        title: '',
+        body: '',
+        at: clock.nowIso(),
+      });
+    },
+    openSettings: () => {
+      focusDashboardWindow();
+      dashboard?.send('notifications:event', {
+        type: 'openSettings',
+        title: '',
+        body: '',
+        at: clock.nowIso(),
+      });
+    },
+    openAccount: (id) => {
+      void holder.accounts
+        .get(id)
+        .then((account) =>
+          openAccountWindow(account, {
+            windowFactory,
+            registry,
+            logger,
+            shell,
+            config,
+            onOpened: (openedId) => {
+              void holder.accounts.update(openedId, { lastOpenedAt: clock.nowIso() });
+            },
+            onNewWindow: (account) => {
+              void faviconService.fetchForAccount(account);
+            },
+            windowStateTracker,
+            screen: screenAdapter,
+          }),
+        )
+        .catch(() => undefined);
+    },
+    lock: () => {
+      void lock.lock();
+    },
+    quit: () => {
+      quitting = true;
+      trayManager.destroy();
+      appAdapter.quit();
+    },
+  });
+  trayManager.start();
+  appAdapter.onSecondInstance(() => {
+    if (lockState.isConfigured() && !lockState.isUnlocked()) {
+      showLockWindow();
+      return;
+    }
+    createDashboard();
+    dashboard?.show();
+    dashboard?.focus();
   });
 
   const emailCopy = new EmailCopyService({ clipboard: createClipboardAdapter() });
@@ -316,11 +429,13 @@ void appAdapter.whenReady().then(async () => {
         windowStateTracker,
         screen: screenAdapter,
       }),
-    removeAccount: (account, removePartition) =>
-      removeAccount(account, removePartition, {
+    removeAccount: async (account, removePartition) => {
+      await removeAccount(account, removePartition, {
         ...cleanupDeps,
         removeFromStore: (id) => holder.accounts.remove(id),
-      }),
+      });
+      await trayManager.refresh();
+    },
     clearSession: (account) => clearSession(account, cleanupDeps),
     copyEmail: (email) => emailCopy.copy(email),
     openExternal: (url) => shell.openExternal(url),
@@ -331,6 +446,13 @@ void appAdapter.whenReady().then(async () => {
     clock,
     lock,
     hotkeys: hotkeyManager,
+    onAccountsChanged: () => {
+      void trayManager.refresh();
+    },
+    onSettingsChanged: (nextConfig) => {
+      config = nextConfig;
+      void trayManager.refresh();
+    },
     // TODO(Phase 19): replace with the encrypted audit log.
     audit: noopAuditHook,
   });
@@ -346,8 +468,8 @@ void appAdapter.whenReady().then(async () => {
       return { autoLockMinutes: cfg.autoLockMinutes, lockOnSleep: cfg.lockOnSleep };
     },
     onWarning: () => {
-      // TODO(Phase 12/14): surface via the notifications system.
       logger.warn('app.autolock', 'idle lock in 60 seconds; unsaved input in open account windows will be lost');
+      void notifications.warnAutoLock();
     },
   });
   autoLock.start();

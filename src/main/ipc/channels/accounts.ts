@@ -10,6 +10,7 @@ export interface AccountsChannelDeps {
   removeAccount: (account: Account, removePartition: boolean) => Promise<void>;
   copyEmail: (email: string) => Promise<void>;
   openExternal: (url: string) => Promise<void>;
+  onAccountsChanged?: () => void;
 }
 
 export function registerAccountsChannels(
@@ -21,9 +22,14 @@ export function registerAccountsChannels(
   handle('accounts:add', async (input) => {
     const account = await deps.accounts().add(input);
     deps.audit.record('account.add', account.id, {});
+    deps.onAccountsChanged?.();
     return account;
   });
-  handle('accounts:update', ({ id, patch }) => deps.accounts().update(id, patch));
+  handle('accounts:update', async ({ id, patch }) => {
+    const updated = await deps.accounts().update(id, patch);
+    deps.onAccountsChanged?.();
+    return updated;
+  });
   handle('accounts:remove', async ({ id, removePartition }) => {
     const account = await deps.accounts().get(id);
     await deps.removeAccount(account, removePartition ?? false);
@@ -31,6 +37,7 @@ export function registerAccountsChannels(
   });
   handle('accounts:reorder', async ({ ids }) => {
     await deps.accounts().reorder(ids);
+    deps.onAccountsChanged?.();
     return null;
   });
   handle('accounts:open', async ({ id }) => {

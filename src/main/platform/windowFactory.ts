@@ -76,6 +76,11 @@ export function createWindowFactory(): WindowFactoryPort {
             }
           });
         },
+        onCloseAttempt: (cb) => {
+          win.on('close', (event) => {
+            if (cb()) event.preventDefault();
+          });
+        },
       };
     },
   };

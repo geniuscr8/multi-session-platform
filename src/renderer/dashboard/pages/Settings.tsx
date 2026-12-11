@@ -129,9 +129,21 @@ export function Settings({ config, onSave, onBack }: SettingsProps) {
           />
           <span>Reduce motion (disables transitions and animations)</span>
         </label>
-        <label class="check is-disabled">
-          <input type="checkbox" checked={config.closeToTray} disabled />
-          <span>Close to tray — arrives with the tray in Phase 14</span>
+        <label class="check">
+          <input
+            type="checkbox"
+            checked={config.closeToTray}
+            onChange={(e) => save({ closeToTray: e.currentTarget.checked })}
+          />
+          <span>Close dashboard to the tray instead of quitting</span>
+        </label>
+        <label class="check">
+          <input
+            type="checkbox"
+            checked={config.lockOnTray}
+            onChange={(e) => save({ lockOnTray: e.currentTarget.checked })}
+          />
+          <span>Lock when the dashboard is hidden to the tray</span>
         </label>
         <label class="check">
           <input

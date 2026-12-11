@@ -90,6 +90,7 @@ export function App() {
     window.addEventListener('keydown', onKeyDown);
     const unsubscribe = window.api.notifications.on((event) => {
       if (event.type === 'openPalette') void openPalette();
+      if (event.type === 'openSettings') navigate('settings');
     });
     return () => {
       window.removeEventListener('keydown', onKeyDown);

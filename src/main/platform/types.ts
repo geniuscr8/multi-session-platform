@@ -21,8 +21,33 @@ export interface AppPort {
   /** Fires for every new Electron session (plan §4.1 SEC-11). */
   onSessionCreated(cb: (session: SessionLike) => void): void;
   onWillQuit(cb: () => void): void;
+  requestSingleInstanceLock(): boolean;
+  onSecondInstance(cb: () => void): void;
   /** Process memory metrics (app.getAppMetrics()). */
   getMetrics(): AppMetrics[];
+}
+
+export interface TrayMenuItemLike {
+  label?: string;
+  type?: 'normal' | 'separator';
+  enabled?: boolean;
+  submenu?: TrayMenuItemLike[];
+  click?: () => void;
+}
+
+export interface TrayHandle {
+  setToolTip(tooltip: string): void;
+  setContextMenu(items: TrayMenuItemLike[]): void;
+  onClick(cb: () => void): void;
+  destroy(): void;
+}
+
+export interface TrayPort {
+  create(iconPath: string, tooltip: string): TrayHandle;
+}
+
+export interface SystemNotificationPort {
+  show(title: string, body: string, onClick: () => void): boolean;
 }
 
 /** System-wide shortcut registration (Electron globalShortcut). */
@@ -110,6 +135,8 @@ export interface WindowHandle {
   onEvent(event: 'resize' | 'move' | 'maximize' | 'unmaximize', cb: () => void): void;
   onDidFinishLoad(cb: () => void): void;
   onZoomChanged(cb: () => void): void;
+  /** Return true from cb to prevent the close (e.g. close-to-tray). */
+  onCloseAttempt(cb: () => boolean): void;
   /** Return true from cb to prevent the input (e.g. Ctrl+0 zoom reset). */
   onBeforeInput(cb: (input: { key: string; control: boolean; meta: boolean; alt: boolean }) => boolean): void;
 }
