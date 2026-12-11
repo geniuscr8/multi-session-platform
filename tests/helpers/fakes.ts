@@ -13,12 +13,12 @@ import type {
   WindowFactoryPort,
   WindowHandle,
 } from '../../src/main/platform/types.js';
-import type { KdfPort } from '../../src/main/security/masterKeyHeader.js';
+import type { KdfPort, KdfParams } from '../../src/main/security/masterKeyHeader.js';
 import { createHash } from 'node:crypto';
 
 /** TEST DOUBLE ONLY: fast deterministic KDF stand-in. Production uses Argon2id. */
 export class FakeKdf implements KdfPort {
-  derive(password: string, salt: Uint8Array): Promise<Uint8Array> {
+  derive(password: string, salt: Uint8Array, _params?: KdfParams): Promise<Uint8Array> {
     let data = Buffer.concat([Buffer.from(salt), Buffer.from(password, 'utf8')]);
     for (let i = 0; i < 4; i += 1) {
       data = createHash('sha256').update(data).digest();

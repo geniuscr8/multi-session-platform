@@ -44,6 +44,7 @@ import { RestoreService } from './backup/restore.js';
 import { SelfHealService } from './backup/selfHeal.js';
 import { IntegrityService } from './backup/integrity.js';
 import { DiagnosticsService } from './features/diagnostics.js';
+import { AuditExportService } from './backup/auditExport.js';
 import { CrashRecordService } from './system/crashRecord.js';
 import { AppError } from '../shared/errors.js';
 import { WorkspaceService } from './features/workspaces.js';
@@ -577,6 +578,16 @@ void appAdapter.whenReady().then(async () => {
       groups: (await holder.groups.list()).length,
     }),
   });
+  const auditExportService = new AuditExportService({
+    auditLog,
+    fs,
+    random: createRandomSource(),
+    clock,
+    paths,
+    kdf: createArgon2idKdf(),
+    getAppVersion: () => appAdapter.getVersion(),
+    getConfig: () => holder.config.get(),
+  });
   const healthService = new HealthService({
     windowFactory,
     sessionPort: createSessionAdapter(),
@@ -732,6 +743,7 @@ void appAdapter.whenReady().then(async () => {
     lock,
     health: healthService,
     auditLog,
+    auditExport: auditExportService,
     backup: backupService,
     restore: restoreService,
     integrity: integrityService,

@@ -321,6 +321,8 @@ export function createWebApi(storage: KeyValueStorage = window.localStorage): Ap
     },
     audit: {
       list: () => Promise.resolve(ok({ entries: [], total: 0 })),
+      export: () => Promise.resolve(notReady()),
+      verify: () => Promise.resolve(notReady()),
     },
     notifications: {
       on: () => () => undefined,

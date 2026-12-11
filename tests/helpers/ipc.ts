@@ -27,6 +27,7 @@ import { RestoreService } from '../../src/main/backup/restore.js';
 import { SelfHealService } from '../../src/main/backup/selfHeal.js';
 import { IntegrityService } from '../../src/main/backup/integrity.js';
 import { DiagnosticsService } from '../../src/main/features/diagnostics.js';
+import { AuditExportService } from '../../src/main/backup/auditExport.js';
 import { AdblockService } from '../../src/main/features/adblock.js';
 import { HealthScheduler } from '../../src/main/sessions/health.js';
 import { CrashRecordService } from '../../src/main/system/crashRecord.js';
@@ -266,6 +267,16 @@ export function makeIpcHarness() {
     getKeyForStore: storeKeyFor,
     getPartitionKeys: () => holder.accounts.list().then((list) => list.map((a) => a.partitionKey)),
   });
+  const auditExportService = new AuditExportService({
+    auditLog,
+    fs: ctx.fs,
+    random: ctx.random,
+    clock: ctx.clock,
+    paths: ctx.paths,
+    kdf: new FakeKdf(),
+    getAppVersion: () => 'test',
+    getConfig: () => holder.config.get(),
+  });
   const diagnosticsService = new DiagnosticsService({
     app,
     perf,
@@ -334,6 +345,7 @@ export function makeIpcHarness() {
     clock: ctx.clock,
     audit: auditHook,
     auditLog,
+    auditExport: auditExportService,
     workspaces,
     templates,
     backup: backupService,
@@ -367,5 +379,5 @@ export function makeIpcHarness() {
       openCrashesFolder: () => { wipeCalls.crashesOpened.push(ctx.paths.crashesDir); return Promise.resolve(); },
     },
   });
-  return { ipc, app, audit, ctx, holder, accounts: holder.accounts, groups: holder.groups, config: holder.config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState, clipboard, scheduledClears, emailCopy, externalOpened, auditLog, workspaces, templates, backupService, restoreService, healService, integrityService, diagnosticsService, crashRecord, openedAccounts, hotkeyPort, hotkeyManager, hotkeyCalls, wipeCalls };
+  return { ipc, app, audit, ctx, holder, accounts: holder.accounts, groups: holder.groups, config: holder.config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState, clipboard, scheduledClears, emailCopy, externalOpened, auditLog, workspaces, templates, backupService, restoreService, healService, integrityService, diagnosticsService, auditExportService, crashRecord, openedAccounts, hotkeyPort, hotkeyManager, hotkeyCalls, wipeCalls };
 }

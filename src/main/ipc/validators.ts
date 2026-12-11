@@ -206,8 +206,13 @@ export const validators: ValidatorMap = {
     if (page !== undefined && (typeof page !== 'number' || !Number.isInteger(page) || page < 1)) return invalid();
     return { ok: true, value: rec };
   },
-  'audit:export': stubValidator(),
-  'audit:verify': stubValidator(),
+  'audit:export': (payload) => {
+    const rec = keysOk(payload, ['format'], ['password']);
+    if (rec === null || (rec['format'] !== 'encrypted' && rec['format'] !== 'json')) return invalid();
+    if (rec['password'] !== undefined && typeof rec['password'] !== 'string') return invalid();
+    return { ok: true, value: rec as never };
+  },
+  'audit:verify': emptyPayload(),
   'backup:list': emptyPayload(),
   'backup:create': (payload) => {
     const rec = keysOk(payload, ['kind'], ['password']);

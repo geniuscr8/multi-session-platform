@@ -7,7 +7,9 @@ import type {
   DiagnosticsSnapshot,
   Group,
   LockStatusInfo,
+  AuditExportResult,
   AuditListResult,
+  AuditVerifyResult,
   NotificationEvent,
   BulkOpenResult,
   BackupInfo,
@@ -174,8 +176,8 @@ export interface RequestMap {
   'settings:reset': Record<string, never>;
   // audit
   'audit:list': { range?: 'today' | '7d' | '30d' | 'all'; types?: string[]; subjectId?: string | null; page?: number };
-  'audit:export': StubRequest;
-  'audit:verify': StubRequest;
+  'audit:export': { password?: string; format: 'encrypted' | 'json' };
+  'audit:verify': Record<string, never>;
   // backup
   'backup:list': Record<string, never>;
   'backup:create': { kind: 'auto' | 'manual'; password?: string };
@@ -255,8 +257,8 @@ export interface ResponseMap {
   'settings:reset': Config;
   // audit
   'audit:list': AuditListResult;
-  'audit:export': StubResponse;
-  'audit:verify': StubResponse;
+  'audit:export': AuditExportResult;
+  'audit:verify': AuditVerifyResult;
   // backup
   'backup:list': BackupInfo[];
   'backup:create': BackupInfo;

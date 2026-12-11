@@ -18,6 +18,9 @@ export function AuditLogPage({ onBack }: AuditLogPageProps) {
   const [subjectId, setSubjectId] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [exportPassword, setExportPassword] = useState('');
+  const [message, setMessage] = useState<string | null>(null);
+  const [verifySummary, setVerifySummary] = useState<string | null>(null);
 
   async function load(): Promise<void> {
     setLoading(true);
@@ -50,6 +53,69 @@ export function AuditLogPage({ onBack }: AuditLogPageProps) {
         <ArrowLeft size={15} aria-hidden="true" /> Back to accounts
       </button>
       <h1 class="settings-title">Audit log</h1>
+      <div class="backup-actions">
+        <input
+          type="password"
+          placeholder="Export password (12+ characters)"
+          aria-label="Audit export password"
+          value={exportPassword}
+          onInput={(e) => setExportPassword(e.currentTarget.value)}
+        />
+        <button
+          type="button"
+          class="btn btn-accent"
+          disabled={loading || exportPassword.length < 12}
+          onClick={() => void (async () => {
+            try {
+              const result = await api.audit.export({ format: 'encrypted', password: exportPassword });
+              setMessage(`Encrypted audit export written to ${result.path}`);
+              setExportPassword('');
+            } catch {
+              setMessage('Encrypted export failed.');
+            }
+          })()}
+        >
+          Export encrypted
+        </button>
+        <button
+          type="button"
+          class="btn"
+          disabled={loading}
+          onClick={() => void (async () => {
+            if (!window.confirm('Plain JSON exposes every audit detail in readable form. Export anyway?')) return;
+            try {
+              const result = await api.audit.export({ format: 'json' });
+              setMessage(`Plain audit export written to ${result.path}`);
+            } catch {
+              setMessage('Plain export failed.');
+            }
+          })()}
+        >
+          Export plain JSON…
+        </button>
+        <button
+          type="button"
+          class="btn"
+          disabled={loading}
+          onClick={() => void (async () => {
+            try {
+              const verdict = await api.audit.verify();
+              setVerifySummary(
+                `Verified ${verdict.count} records` +
+                  (verdict.gaps.length > 0 ? ` — ${verdict.gaps.length} missing sequence(s)` : ' — no gaps') +
+                  (verdict.duplicates.length > 0 ? `, ${verdict.duplicates.length} duplicate(s)` : '') +
+                  '.',
+              );
+            } catch {
+              setVerifySummary('Verification failed.');
+            }
+          })()}
+        >
+          Verify chain
+        </button>
+      </div>
+      {verifySummary !== null ? <p class="muted">{verifySummary}</p> : null}
+      {message !== null ? <p class="muted">{message}</p> : null}
       <div class="audit-filters">
         <label class="field">
           <span>Range</span>

@@ -1,5 +1,5 @@
 import type { ErrorCode } from '../../shared/errorCodes.js';
-import type { Account, AccountPatch, AuditListResult, BackupInfo, BackupRestoreResult, BackupVerifyResult, BulkOpenResult, Config, CrashHistoryInfo, DiagnosticsSnapshot, Group, IntegrityCleanResult, IntegrityReport, IpcResult, Template, Workspace, WorkspaceOpenResult } from '../../shared/types.js';
+import type { Account, AccountPatch, AuditExportResult, AuditListResult, AuditVerifyResult, BackupInfo, BackupRestoreResult, BackupVerifyResult, BulkOpenResult, Config, CrashHistoryInfo, DiagnosticsSnapshot, Group, IntegrityCleanResult, IntegrityReport, IpcResult, Template, Workspace, WorkspaceOpenResult } from '../../shared/types.js';
 
 /** Typed error thrown by the renderer API wrapper on `ok: false`. */
 export class ApiError extends Error {
@@ -100,6 +100,9 @@ export const api = {
   audit: {
     list: (query: { range?: 'today' | '7d' | '30d' | 'all'; types?: string[]; subjectId?: string | null; page?: number }): Promise<AuditListResult> =>
       unwrap(window.api.audit.list(query)),
+    export: (input: { password?: string; format: 'encrypted' | 'json' }): Promise<AuditExportResult> =>
+      unwrap(window.api.audit.export(input)),
+    verify: (): Promise<AuditVerifyResult> => unwrap(window.api.audit.verify()),
   },
   settings: {
     get: (): Promise<Config> => unwrap(window.api.settings.get()),

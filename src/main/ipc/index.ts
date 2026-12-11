@@ -11,6 +11,7 @@ import type { LockService } from '../security/lockService.js';
 import type { HotkeyManager } from '../system/hotkeys.js';
 import type { HealthService } from '../sessions/health.js';
 import type { AuditLog } from '../system/auditLog.js';
+import type { AuditExportService } from '../backup/auditExport.js';
 import type { WorkspaceService } from '../features/workspaces.js';
 import type { TemplateService } from '../features/templates.js';
 import type { BackupService } from '../backup/autoBackup.js';
@@ -60,6 +61,7 @@ export interface IpcDependencies {
   hotkeys?: HotkeyManager;
   health: HealthService;
   auditLog: AuditLog;
+  auditExport: AuditExportService;
   workspaces: WorkspaceService;
   templates: TemplateService;
   backup: BackupService;
@@ -99,7 +101,7 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
     closeWindow: deps.closeWindow,
     health: deps.health,
   });
-  registerAuditChannels(handle, { auditLog: deps.auditLog });
+  registerAuditChannels(handle, { auditLog: deps.auditLog, auditExport: deps.auditExport });
   registerBackupChannels(handle, { backup: deps.backup, restore: deps.restore });
   registerDiagnosticsChannels(handle, { diagnostics: deps.diagnostics });
   registerIntegrityChannels(handle, { integrity: deps.integrity });

@@ -95,6 +95,8 @@ const api: Api = {
   },
   audit: {
     list: (query) => invoke(CHANNELS.audit.list, query),
+    export: (input) => invoke(CHANNELS.audit.export, input),
+    verify: () => invoke(CHANNELS.audit.verify, {}),
   },
   notifications: {
     on: (cb) => {

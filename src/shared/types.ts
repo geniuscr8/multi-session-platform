@@ -352,6 +352,17 @@ export interface IntegrityReport {
   };
 }
 
+export interface AuditVerifyResult {
+  count: number;
+  range: { from: string; to: string } | null;
+  gaps: number[];
+  duplicates: number[];
+}
+
+export interface AuditExportResult {
+  path: string;
+}
+
 export interface IntegrityCleanResult {
   deleted: string[];
 }
@@ -506,6 +517,8 @@ export interface Api {
       subjectId?: string | null;
       page?: number;
     }) => Promise<IpcResult<AuditListResult>>;
+    export: (input: { password?: string; format: 'encrypted' | 'json' }) => Promise<IpcResult<AuditExportResult>>;
+    verify: () => Promise<IpcResult<AuditVerifyResult>>;
   };
   notifications: {
     /** Subscribe to main → renderer events; returns an unsubscribe function. */
