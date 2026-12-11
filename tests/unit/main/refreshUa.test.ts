@@ -8,6 +8,8 @@ interface RefreshUaModule {
   suggestedPresets(this: void, chromeVersion: string, firefoxVersion: string): Record<string, string>;
 }
 
+// The .mjs script has no types; the interface above is the contract.
+// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
 const refreshUa: RefreshUaModule = refreshUaModule;
 const { parseChromeVersion, parseFirefoxVersion, suggestedPresets } = refreshUa;
 
