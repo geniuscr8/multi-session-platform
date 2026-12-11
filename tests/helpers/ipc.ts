@@ -28,6 +28,8 @@ import { SelfHealService } from '../../src/main/backup/selfHeal.js';
 import { IntegrityService } from '../../src/main/backup/integrity.js';
 import { RecoveryCenterService } from '../../src/main/features/recoveryCenter.js';
 import { DiagnosticsService } from '../../src/main/features/diagnostics.js';
+import { UpdateService } from '../../src/main/system/updater.js';
+import type { UpdaterPort } from '../../src/main/platform/types.js';
 import { AuditExportService } from '../../src/main/backup/auditExport.js';
 import { AdblockService } from '../../src/main/features/adblock.js';
 import { HealthScheduler } from '../../src/main/sessions/health.js';
@@ -295,6 +297,23 @@ export function makeIpcHarness() {
     workspaces: () => holder.workspaces,
     templates: () => holder.templates,
   });
+  const fakeUpdaterPort: UpdaterPort = {
+    setChannel: () => undefined,
+    checkForUpdates: () => Promise.resolve(),
+    quitAndInstall: () => undefined,
+    on: () => undefined,
+  };
+  const updateService = new UpdateService({
+    updater: fakeUpdaterPort,
+    backup: backupService,
+    audit: auditHook,
+    logger: ctx.logger,
+    isUnlocked: () => lockState.isUnlocked(),
+    getConfig: () => holder.config.get(),
+    setSkippedVersions: async (versions) => {
+      await holder.config.set({ skippedVersions: versions });
+    },
+  });
   const diagnosticsService = new DiagnosticsService({
     app,
     perf,
@@ -317,6 +336,7 @@ export function makeIpcHarness() {
     startedAtMs: 0,
     electronVersion: 'test-electron',
     nodeVersion: 'test-node',
+    getUpdateStatus: () => updateService.getStatus().state,
     counts: async () => ({
       accounts: (await holder.accounts.list()).length,
       groups: (await holder.groups.list()).length,
@@ -370,6 +390,7 @@ export function makeIpcHarness() {
     restore: restoreService,
     integrity: integrityService,
     diagnostics: diagnosticsService,
+    updates: updateService,
     crashRecovery: {
       crashRecord,
       center: recoveryCenter,
@@ -398,5 +419,5 @@ export function makeIpcHarness() {
       openCrashesFolder: () => { wipeCalls.crashesOpened.push(ctx.paths.crashesDir); return Promise.resolve(); },
     },
   });
-  return { ipc, app, audit, ctx, holder, accounts: holder.accounts, groups: holder.groups, config: holder.config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState, clipboard, scheduledClears, emailCopy, externalOpened, auditLog, workspaces, templates, backupService, restoreService, healService, integrityService, diagnosticsService, auditExportService, crashRecord, recoveryCenter, openedAccounts, hotkeyPort, hotkeyManager, hotkeyCalls, wipeCalls };
+  return { ipc, app, audit, ctx, holder, accounts: holder.accounts, groups: holder.groups, config: holder.config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState, clipboard, scheduledClears, emailCopy, externalOpened, auditLog, workspaces, templates, backupService, restoreService, healService, integrityService, diagnosticsService, updateService, auditExportService, crashRecord, recoveryCenter, openedAccounts, hotkeyPort, hotkeyManager, hotkeyCalls, wipeCalls };
 }

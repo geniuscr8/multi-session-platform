@@ -378,6 +378,13 @@ export interface IntegrityCleanResult {
   deleted: string[];
 }
 
+export interface UpdateStatusInfo {
+  state: 'idle' | 'checking' | 'available' | 'downloading' | 'ready' | 'error';
+  version: string | null;
+  percent: number | null;
+  error: string | null;
+}
+
 export interface BackupRestoreResult {
   restoredAccounts: number;
   renamed: string[];
@@ -520,6 +527,12 @@ export interface Api {
     report: () => Promise<IpcResult<IntegrityReport>>;
     cleanOrphans: () => Promise<IpcResult<IntegrityCleanResult>>;
     dismissHealReport: () => Promise<IpcResult<null>>;
+  };
+  update: {
+    status: () => Promise<IpcResult<UpdateStatusInfo>>;
+    check: () => Promise<IpcResult<UpdateStatusInfo>>;
+    install: () => Promise<IpcResult<UpdateStatusInfo>>;
+    skipVersion: (version: string) => Promise<IpcResult<UpdateStatusInfo>>;
   };
   diagnostics: {
     snapshot: () => Promise<IpcResult<DiagnosticsSnapshot>>;

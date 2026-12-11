@@ -1,10 +1,13 @@
+import type { UpdateService } from '../../system/updater.js';
 import type { HandleFn } from '../handler.js';
-import { registerStub } from '../handler.js';
 
-/** TODO(Phase 33): update status, check, install (with pre-update backup), skip. */
-export function registerUpdateChannels(handle: HandleFn): void {
-  registerStub(handle, 'update:status');
-  registerStub(handle, 'update:check');
-  registerStub(handle, 'update:install');
-  registerStub(handle, 'update:skipVersion');
+/** Update channels (plan Phase 33). */
+export function registerUpdateChannels(
+  handle: HandleFn,
+  deps: { updates: UpdateService },
+): void {
+  handle('update:status', () => deps.updates.getStatus());
+  handle('update:check', () => deps.updates.check());
+  handle('update:install', () => deps.updates.install());
+  handle('update:skipVersion', ({ version }) => deps.updates.skipVersion(version));
 }

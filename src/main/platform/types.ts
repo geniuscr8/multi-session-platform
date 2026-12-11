@@ -51,6 +51,21 @@ export interface SystemNotificationPort {
   show(title: string, body: string, onClick: () => void): boolean;
 }
 
+export type UpdaterEvent =
+  | 'checking-for-update'
+  | 'update-available'
+  | 'update-not-available'
+  | 'download-progress'
+  | 'update-downloaded'
+  | 'error';
+
+export interface UpdaterPort {
+  setChannel(channel: string): void;
+  checkForUpdates(): Promise<void>;
+  quitAndInstall(): void;
+  on(event: UpdaterEvent, callback: (payload?: unknown) => void): void;
+}
+
 /** System-wide shortcut registration (Electron globalShortcut). */
 export interface HotkeyPort {
   register(accelerator: string, callback: () => void): boolean;

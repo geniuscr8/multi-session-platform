@@ -72,6 +72,7 @@ function makeService() {
     electronVersion: '45.0.0',
     nodeVersion: '26.0.0',
     counts: () => Promise.resolve({ accounts: 7, groups: 3 }),
+    getUpdateStatus: () => 'not-configured',
   });
   return { service, hotkeys };
 }

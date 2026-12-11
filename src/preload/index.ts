@@ -93,6 +93,12 @@ const api: Api = {
     cleanOrphans: () => invoke(CHANNELS.integrity.cleanOrphans, {}),
     dismissHealReport: () => invoke(CHANNELS.integrity.dismissHealReport, {}),
   },
+  update: {
+    status: () => invoke(CHANNELS.update.status, {}),
+    check: () => invoke(CHANNELS.update.check, {}),
+    install: () => invoke(CHANNELS.update.install, {}),
+    skipVersion: (version) => invoke(CHANNELS.update.skipVersion, { version }),
+  },
   diagnostics: {
     snapshot: () => invoke(CHANNELS.diagnostics.snapshot, {}),
   },

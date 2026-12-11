@@ -22,13 +22,12 @@ describe('IPC handler pipeline (plan Phase 4)', () => {
     }
   });
 
-  it('returns FEATURE_NOT_READY for planned channels', async () => {
+  it('returns live status for update:status (all channels implemented)', async () => {
     const { ipc } = makeIpcHarness();
     const result = await ipc.invoke('update:status', {});
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('FEATURE_NOT_READY');
-      expect(result.error.message).toBe('This feature is not available yet.');
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.state).toBe('idle');
     }
   });
 

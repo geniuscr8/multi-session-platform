@@ -319,6 +319,12 @@ export function createWebApi(storage: KeyValueStorage = window.localStorage): Ap
       cleanOrphans: () => Promise.resolve(notReady()),
       dismissHealReport: () => Promise.resolve(ok(null)),
     },
+    update: {
+      status: () => Promise.resolve(ok({ state: 'idle' as const, version: null, percent: null, error: null })),
+      check: () => Promise.resolve(notReady()),
+      install: () => Promise.resolve(notReady()),
+      skipVersion: () => Promise.resolve(notReady()),
+    },
     diagnostics: {
       snapshot: () => Promise.resolve(notReady()),
     },

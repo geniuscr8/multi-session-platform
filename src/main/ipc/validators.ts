@@ -57,12 +57,6 @@ const PATCH_KEYS: ReadonlySet<string> = new Set<keyof AccountPatch>([
   'lastOpenedAt',
 ]);
 
-/** TODO(Phases 6–33): replace with the real request model in that phase. */
-const stubValidator = <C extends ChannelId>(): Validator<C> => () => ({
-  ok: true,
-  value: {} as never,
-});
-
 export const validators: ValidatorMap = {
   // app
   'app:getVersion': emptyPayload(),
@@ -278,10 +272,14 @@ export const validators: ValidatorMap = {
     return { ok: true, value: rec as never };
   },
   'workspaces:remove': validateId,
-  'update:status': stubValidator(),
-  'update:check': stubValidator(),
-  'update:install': stubValidator(),
-  'update:skipVersion': stubValidator(),
+  'update:status': emptyPayload(),
+  'update:check': emptyPayload(),
+  'update:install': emptyPayload(),
+  'update:skipVersion': (payload) => {
+    const rec = keysOk(payload, ['version']);
+    if (rec === null || typeof rec['version'] !== 'string') return invalid();
+    return { ok: true, value: { version: rec['version'] } };
+  },
   'recovery:crashHistory': emptyPayload(),
   'recovery:reopenLastSession': (payload) => {
     const rec = payload === undefined ? {} : keysOk(payload, [], ['ids', 'ignore']);

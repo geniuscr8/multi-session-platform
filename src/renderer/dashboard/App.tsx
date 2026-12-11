@@ -13,6 +13,7 @@ import { SearchBar } from './components/SearchBar.js';
 import { Sidebar } from './components/Sidebar.js';
 import { SelectionBar } from './components/SelectionBar.js';
 import { RecoveryPrompt } from './components/RecoveryPrompt.js';
+import { UpdateBanner } from './components/UpdateBanner.js';
 import { Toast } from './components/Toast.js';
 import { Settings } from './pages/Settings.js';
 import { AuditLogPage } from './pages/AuditLogPage.js';
@@ -38,7 +39,16 @@ import {
   visibleAccounts,
 } from './state.js';
 import { applyTheme } from '../shared/theme.js';
-import type { Account, AccountPatch, AppVersionInfo, Config, HealEvent, Template, Workspace, WorkspaceSlot } from '../../shared/types.js';
+import type { Account, AccountPatch, AppVersionInfo, Config, HealEvent, Template, UpdateStatusInfo, Workspace, WorkspaceSlot } from '../../shared/types.js';
+
+function updateRemindedRecently(): boolean {
+  try {
+    const until = Number(localStorage.getItem('msp-update-remind-until') ?? 0);
+    return Number.isFinite(until) && Date.now() < until;
+  } catch {
+    return false;
+  }
+}
 import type { ComponentProps, ComponentType } from 'preact';
 import type { CommandPalette as CommandPaletteComponent } from './components/CommandPalette.js';
 
@@ -53,6 +63,7 @@ export function App() {
   const [crashEntries, setCrashEntries] = useState<WorkspaceSlot[] | null>(null);
   const [versionInfo, setVersionInfo] = useState<AppVersionInfo | null>(null);
   const [healEvents, setHealEvents] = useState<HealEvent[] | null>(null);
+  const [updateStatus, setUpdateStatus] = useState<UpdateStatusInfo | null>(null);
   const [recoveryBusy, setRecoveryBusy] = useState(false);
   const [PaletteComp, setPaletteComp] = useState<ComponentType<PaletteProps> | null>(null);
 
@@ -77,6 +88,10 @@ export function App() {
       .then((ids) => {
         openSessionCount.value = ids.length;
       })
+      .catch(() => undefined);
+    api.update
+      .status()
+      .then(setUpdateStatus)
       .catch(() => undefined);
     api.templates
       .list()
@@ -145,6 +160,9 @@ export function App() {
     const unsubscribe = window.api.notifications.on((event) => {
       if (event.type === 'openPalette') void openPalette();
       if (event.type === 'openSettings') navigate('settings');
+      if (event.type === 'updateAvailable') {
+        void api.update.status().then(setUpdateStatus).catch(() => undefined);
+      }
     });
     return () => {
       window.removeEventListener('keydown', onKeyDown);
@@ -492,6 +510,42 @@ export function App() {
   return (
     <div class="app">
       <Header count={accountCount.value} onAdd={() => (addModalOpen.value = true)} />
+      {updateStatus !== null &&
+      (updateStatus.state === 'available' ||
+        updateStatus.state === 'downloading' ||
+        updateStatus.state === 'ready') &&
+      updateStatus.version !== null &&
+      !(config.value?.skippedVersions.includes(updateStatus.version) ?? false) &&
+      !updateRemindedRecently() ? (
+        <UpdateBanner
+          status={updateStatus}
+          onInstall={() => {
+            void api.update
+              .install()
+              .catch((error: unknown) =>
+                showToast('error', error instanceof ApiError ? error.message : 'Update install failed.'),
+              );
+          }}
+          onSkip={(version) => {
+            void api.update
+              .skipVersion(version)
+              .then(async (status) => {
+                setUpdateStatus(status);
+                const updated = await api.settings.get();
+                config.value = updated;
+              })
+              .catch(() => undefined);
+          }}
+          onRemindTomorrow={() => {
+            try {
+              localStorage.setItem('msp-update-remind-until', String(Date.now() + 24 * 60 * 60 * 1000));
+            } catch {
+              // storage unavailable: banner returns next launch
+            }
+            setUpdateStatus({ ...updateStatus, state: 'idle' });
+          }}
+        />
+      ) : null}
       <button
         type="button"
         class="btn btn-ghost header-settings-btn"

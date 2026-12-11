@@ -1,6 +1,6 @@
 import { ArrowLeft, Keyboard } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
-import type { AppVersionInfo, BackupInfo, Config } from '../../../shared/types.js';
+import type { AppVersionInfo, BackupInfo, Config, UpdateStatusInfo } from '../../../shared/types.js';
 import { api } from '../api.js';
 import { formatAccelerator } from '../hotkeyFormat.js';
 
@@ -184,6 +184,14 @@ export function Settings({ config, versionInfo, onSave, onBack, onWipeAll, onOpe
           />
           <span>Ad and tracker blocking (applies only to accounts that opt in; downloads filter lists when first used)</span>
         </label>
+        <label class="field">
+          <span>Update channel</span>
+          <select value={config.updateChannel} onChange={(e) => save({ updateChannel: e.currentTarget.value as Config['updateChannel'] })}>
+            <option value="latest">Latest (stable)</option>
+            <option value="beta">Beta (pre-releases)</option>
+          </select>
+        </label>
+        <UpdateControls />
         <label class="check">
           <input
             type="checkbox"
@@ -444,6 +452,46 @@ function BackupsSection() {
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+
+function UpdateControls() {
+  const [status, setStatus] = useState<UpdateStatusInfo | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function act(fn: () => Promise<UpdateStatusInfo>): Promise<void> {
+    setBusy(true);
+    try {
+      setStatus(await fn());
+    } catch {
+      setStatus({ state: 'error', version: null, percent: null, error: 'UPDATE_CHECK_FAILED' });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div class="update-controls">
+      <button type="button" class="btn btn-sm" disabled={busy} onClick={() => void act(() => api.update.check())}>
+        {busy ? 'Checking…' : 'Check for updates'}
+      </button>
+      {status !== null ? (
+        <span class="muted">
+          {status.state === 'ready'
+            ? `Version ${status.version ?? ''} downloaded — restart to install from the banner.`
+            : status.state === 'available'
+              ? `Version ${status.version ?? ''} available (downloading…).`
+              : status.state === 'downloading'
+                ? `Downloading… ${status.percent ?? 0}%`
+                : status.state === 'checking'
+                  ? 'Checking…'
+                  : status.state === 'error'
+                    ? 'Update check failed. Try again later.'
+                    : 'Up to date.'}
+        </span>
+      ) : null}
     </div>
   );
 }

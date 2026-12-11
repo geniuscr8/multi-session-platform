@@ -45,6 +45,8 @@ import { SelfHealService } from './backup/selfHeal.js';
 import { IntegrityService } from './backup/integrity.js';
 import { RecoveryCenterService } from './features/recoveryCenter.js';
 import { DiagnosticsService } from './features/diagnostics.js';
+import { UpdateService } from './system/updater.js';
+import { createUpdaterAdapter } from './platform/updater.js';
 import { AuditExportService } from './backup/auditExport.js';
 import { CrashRecordService } from './system/crashRecord.js';
 import { AppError } from '../shared/errors.js';
@@ -326,6 +328,10 @@ void appAdapter.whenReady().then(async () => {
       healthScheduler?.start();
       backupScheduler?.start();
       void integrityServiceRef?.runIntegrityCheck().catch(() => undefined);
+      updateServiceRef?.start();
+      setTimeout(() => {
+        void updateServiceRef?.check();
+      }, 30_000);
     },
     onSetupCompleted: () => {
       closeWindow(setupWindow);
@@ -580,6 +586,35 @@ void appAdapter.whenReady().then(async () => {
     workspaces: () => holder.workspaces,
     templates: () => holder.templates,
   });
+  let updateServiceRef: UpdateService | null = null;
+  const updateService = new UpdateService({
+    updater: createUpdaterAdapter(),
+    backup: backupService,
+    audit: auditHook,
+    logger,
+    isUnlocked: () => lockState.isUnlocked(),
+    getConfig: () => holder.config.get(),
+    setSkippedVersions: async (versions) => {
+      const updated = await holder.config.set({ skippedVersions: versions });
+      config = updated;
+    },
+    notifyAvailable: (version) => {
+      createDashboard();
+      dashboard?.show();
+      dashboard?.send('notifications:event', {
+        type: 'updateAvailable',
+        title: 'Update available',
+        body: `Version ${version} is available.`,
+        at: clock.nowIso(),
+      });
+      void notifications.notify(
+        'updateAvailable',
+        'Update available',
+        `Version ${version} is available.`,
+      );
+    },
+  });
+  updateServiceRef = updateService;
   const diagnosticsService = new DiagnosticsService({
     app: appAdapter,
     perf,
@@ -594,6 +629,7 @@ void appAdapter.whenReady().then(async () => {
     startedAtMs,
     electronVersion: process.versions.electron ?? '',
     nodeVersion: process.versions.node ?? '',
+    getUpdateStatus: () => updateServiceRef?.getStatus().state ?? 'not-configured',
     counts: async () => ({
       accounts: (await holder.accounts.list()).length,
       groups: (await holder.groups.list()).length,
@@ -769,6 +805,7 @@ void appAdapter.whenReady().then(async () => {
     restore: restoreService,
     integrity: integrityService,
     diagnostics: diagnosticsService,
+    updates: updateService,
     crashRecovery: {
       crashRecord,
       center: recoveryCenter,
@@ -823,6 +860,7 @@ void appAdapter.whenReady().then(async () => {
     },
     onSettingsChanged: (nextConfig) => {
       config = nextConfig;
+      updateService.setChannel(nextConfig.updateChannel);
       void trayManager.refresh();
     },
     // TODO(Phase 19): replace with the encrypted audit log.

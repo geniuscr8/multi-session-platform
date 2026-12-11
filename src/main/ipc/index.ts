@@ -18,6 +18,7 @@ import type { BackupService } from '../backup/autoBackup.js';
 import type { RestoreService } from '../backup/restore.js';
 import type { IntegrityService } from '../backup/integrity.js';
 import type { DiagnosticsService } from '../features/diagnostics.js';
+import type { UpdateService } from '../system/updater.js';
 import type { RecoveryChannelDeps } from './channels/recovery.js';
 import type { BulkOpenResult } from '../../shared/types.js';
 import type { AppChannelDeps } from './channels/app.js';
@@ -68,6 +69,7 @@ export interface IpcDependencies {
   restore: RestoreService;
   integrity: IntegrityService;
   diagnostics: DiagnosticsService;
+  updates: UpdateService;
   crashRecovery: RecoveryChannelDeps;
   openMany: (ids: string[]) => Promise<BulkOpenResult>;
   appChannels: AppChannelDeps;
@@ -107,6 +109,6 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
   registerIntegrityChannels(handle, { integrity: deps.integrity });
   registerTemplatesChannels(handle, { templates: deps.templates });
   registerWorkspacesChannels(handle, { workspaces: deps.workspaces });
-  registerUpdateChannels(handle);
+  registerUpdateChannels(handle, { updates: deps.updates });
   registerRecoveryChannels(handle, deps.crashRecovery);
 }

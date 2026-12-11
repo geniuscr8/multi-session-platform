@@ -29,6 +29,7 @@ export interface DiagnosticsDeps {
   electronVersion: string;
   nodeVersion: string;
   counts: () => Promise<{ accounts: number; groups: number }>;
+  getUpdateStatus: () => string;
 }
 
 export class DiagnosticsService {
@@ -90,7 +91,7 @@ export class DiagnosticsService {
             ? new Date(healthScheduler.nextRunAtMs() as number).toISOString()
             : null,
       },
-      update: { status: 'not-configured' },
+      update: { status: this.deps.getUpdateStatus() },
       adblock: adblockStatus,
       recoveryRequired: this.deps.recovery.isRequired(),
       warnings,

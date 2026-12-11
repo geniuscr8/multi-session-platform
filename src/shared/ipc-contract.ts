@@ -22,6 +22,7 @@ import type {
   RecoveryResetResult,
   SessionStatusInfo,
   Template,
+  UpdateStatusInfo,
   Workspace,
   WorkspaceOpenResult,
 } from './types.js';
@@ -206,10 +207,10 @@ export interface RequestMap {
   'workspaces:update': { id: string; patch: { label?: string; slots?: Workspace['slots'] } };
   'workspaces:remove': { id: string };
   // update
-  'update:status': StubRequest;
-  'update:check': StubRequest;
-  'update:install': StubRequest;
-  'update:skipVersion': StubRequest;
+  'update:status': Record<string, never>;
+  'update:check': Record<string, never>;
+  'update:install': Record<string, never>;
+  'update:skipVersion': { version: string };
   // recovery
   'recovery:crashHistory': Record<string, never>;
   'recovery:reopenLastSession': { ids?: string[]; ignore?: boolean };
@@ -287,10 +288,10 @@ export interface ResponseMap {
   'workspaces:update': Workspace;
   'workspaces:remove': StubResponse;
   // update
-  'update:status': StubResponse;
-  'update:check': StubResponse;
-  'update:install': StubResponse;
-  'update:skipVersion': StubResponse;
+  'update:status': UpdateStatusInfo;
+  'update:check': UpdateStatusInfo;
+  'update:install': UpdateStatusInfo;
+  'update:skipVersion': UpdateStatusInfo;
   // recovery
   'recovery:crashHistory': CrashHistoryInfo;
   'recovery:reopenLastSession': WorkspaceOpenResult;
