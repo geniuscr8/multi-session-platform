@@ -91,7 +91,13 @@ export default tseslint.config(
         __dirname: 'readonly',
         require: 'readonly',
         module: 'readonly',
+        fetch: 'readonly',
+        AbortSignal: 'readonly',
       },
+    },
+    rules: {
+      // CommonJS build hooks require() by design.
+      '@typescript-eslint/no-require-imports': 'off',
     },
   },
   {
