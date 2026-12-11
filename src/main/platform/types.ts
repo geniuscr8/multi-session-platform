@@ -102,11 +102,33 @@ export interface WindowHandle {
   webContentsId(): number;
   /** Send a one-way message to this window's renderer (notifications). */
   send(channel: string, payload: unknown): void;
+  getBounds(): { x: number; y: number; width: number; height: number };
+  isMaximized(): boolean;
+  maximize(): void;
+  getZoomLevel(): number;
+  setZoomLevel(level: number): void;
+  onEvent(event: 'resize' | 'move' | 'maximize' | 'unmaximize', cb: () => void): void;
+  onDidFinishLoad(cb: () => void): void;
+  onZoomChanged(cb: () => void): void;
+  /** Return true from cb to prevent the input (e.g. Ctrl+0 zoom reset). */
+  onBeforeInput(cb: (input: { key: string; control: boolean; meta: boolean; alt: boolean }) => boolean): void;
+}
+
+export interface DisplayLike {
+  workArea: { x: number; y: number; width: number; height: number };
+}
+
+export interface ScreenPort {
+  getAllDisplays(): DisplayLike[];
+  getPrimaryDisplay(): DisplayLike;
+  getCursorScreenPoint(): { x: number; y: number };
 }
 
 export interface SecureWindowOptions {
   width: number;
   height: number;
+  x?: number;
+  y?: number;
   title: string;
   preloadPath?: string;
   partition?: string;

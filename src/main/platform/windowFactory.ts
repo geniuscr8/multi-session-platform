@@ -10,6 +10,8 @@ export function createWindowFactory(): WindowFactoryPort {
   return {
     create(options: SecureWindowOptions): WindowHandle {
       const win = new BrowserWindow({
+        ...(options.x !== undefined ? { x: options.x } : {}),
+        ...(options.y !== undefined ? { y: options.y } : {}),
         width: options.width,
         height: options.height,
         title: options.title,
@@ -40,6 +42,40 @@ export function createWindowFactory(): WindowFactoryPort {
         close: () => win.close(),
         webContentsId: () => win.webContents.id,
         send: (channel, payload) => win.webContents.send(channel, payload),
+        getBounds: () => win.getBounds(),
+        isMaximized: () => win.isMaximized(),
+        maximize: () => win.maximize(),
+        getZoomLevel: () => win.webContents.getZoomLevel(),
+        setZoomLevel: (level) => win.webContents.setZoomLevel(level),
+        onEvent: (event, cb) => {
+          switch (event) {
+            case 'resize':
+              win.on('resize', cb);
+              break;
+            case 'move':
+              win.on('move', cb);
+              break;
+            case 'maximize':
+              win.on('maximize', cb);
+              break;
+            case 'unmaximize':
+              win.on('unmaximize', cb);
+              break;
+          }
+        },
+        onDidFinishLoad: (cb) => {
+          win.webContents.on('did-finish-load', cb);
+        },
+        onZoomChanged: (cb) => {
+          win.webContents.on('zoom-changed', cb);
+        },
+        onBeforeInput: (cb) => {
+          win.webContents.on('before-input-event', (event, input) => {
+            if (cb({ key: input.key, control: input.control, meta: input.meta, alt: input.alt })) {
+              event.preventDefault();
+            }
+          });
+        },
       };
     },
   };

@@ -5,6 +5,13 @@ import { resolveUserAgent } from '../features/userAgent.js';
 import { derivePartition } from '../sessions/partitions.js';
 import { applyContentsPolicy, type PolicyDeps } from './policies.js';
 import type { WindowRegistry } from './registry.js';
+import {
+  defaultPlacement,
+  WINDOW_DEFAULTS,
+  type WindowStateTracker,
+  clampToVisible,
+} from './windowState.js';
+import type { ScreenPort } from '../platform/types.js';
 
 /**
  * Account windows (plan Phase 6): one isolated persist: partition per
@@ -19,6 +26,10 @@ export interface AccountWindowDeps {
   onOpened?: (accountId: string) => void;
   /** Fires only when a new window is created (not on focus). */
   onNewWindow?: (account: Account) => void;
+  /** Persists geometry/zoom for the window (Phase 13). */
+  windowStateTracker?: WindowStateTracker;
+  /** Computes first-open placement when no saved state exists. */
+  screen?: ScreenPort;
 }
 
 export function openAccountWindow(account: Account, deps: AccountWindowDeps): string {
@@ -53,15 +64,34 @@ export function openAccountWindow(account: Account, deps: AccountWindowDeps): st
     },
   };
 
+  const saved = account.windowState;
+  const placement =
+    saved !== null && deps.screen !== undefined
+      ? clampToVisible(saved, deps.screen.getAllDisplays())
+      : saved;
+  const firstOpen =
+    saved === null && deps.screen !== undefined ? defaultPlacement(deps.screen) : null;
+
   const win = deps.windowFactory.create({
-    width: account.windowState?.width ?? 1200,
-    height: account.windowState?.height ?? 820,
+    width: placement?.width ?? firstOpen?.width ?? WINDOW_DEFAULTS.width,
+    height: placement?.height ?? firstOpen?.height ?? WINDOW_DEFAULTS.height,
+    ...(placement !== null && placement !== undefined
+      ? { x: placement.x, y: placement.y }
+      : firstOpen !== null
+        ? { x: firstOpen.x, y: firstOpen.y }
+        : {}),
     title: account.label,
     partition,
   });
+  if (placement?.maximized === true) win.maximize();
+  if (placement !== null && placement !== undefined && placement.zoomLevel !== 0) {
+    const zoom = placement.zoomLevel;
+    win.onDidFinishLoad(() => win.setZoomLevel(zoom));
+  }
   win.contents.setUserAgent(resolveUserAgent(account, deps.config));
   applyContentsPolicy(win.contents, 'account', policyDeps);
   deps.registry.set(account.id, win);
+  deps.windowStateTracker?.attach(win, account.id);
 
   void win.loadURL(account.url).catch(() => {
     deps.logger.error('account.window', 'load failed', { code: 'SESSION_WINDOW_FAILED' });

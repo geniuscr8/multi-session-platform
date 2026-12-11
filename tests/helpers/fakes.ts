@@ -134,9 +134,16 @@ export class FakeWindow implements WindowHandle {
   focused = false;
   shown = false;
   closed = false;
+  bounds = { x: 10, y: 20, width: 1200, height: 820 };
+  maximized = false;
+  zoom = 0;
+  private eventCbs = new Map<string, Array<() => void>>();
+  private loadCbs: Array<() => void> = [];
+  private zoomCbs: Array<() => void> = [];
+  private beforeInputCb: ((input: { key: string; control: boolean; meta: boolean; alt: boolean }) => boolean) | null = null;
   readonly fakeContents = new FakeContents();
   readonly contents = this.fakeContents as unknown as ContentsLike;
-  constructor(public options: { width: number; height: number; title: string; preloadPath?: string; partition?: string; show?: boolean }) {}
+  constructor(public options: { width: number; height: number; x?: number; y?: number; title: string; preloadPath?: string; partition?: string; show?: boolean }) {}
   loadURL(url: string): Promise<void> {
     this.loadedUrl = url;
     return Promise.resolve();
@@ -167,6 +174,48 @@ export class FakeWindow implements WindowHandle {
   }
   webContentsId(): number {
     return 1;
+  }
+  getBounds(): { x: number; y: number; width: number; height: number } {
+    return { ...this.bounds };
+  }
+  isMaximized(): boolean {
+    return this.maximized;
+  }
+  maximize(): void {
+    this.maximized = true;
+    this.emitEvent('maximize');
+  }
+  getZoomLevel(): number {
+    return this.zoom;
+  }
+  setZoomLevel(level: number): void {
+    this.zoom = level;
+  }
+  onEvent(event: 'resize' | 'move' | 'maximize' | 'unmaximize', cb: () => void): void {
+    const list = this.eventCbs.get(event) ?? [];
+    list.push(cb);
+    this.eventCbs.set(event, list);
+  }
+  emitEvent(event: 'resize' | 'move' | 'maximize' | 'unmaximize'): void {
+    for (const cb of this.eventCbs.get(event) ?? []) cb();
+  }
+  onDidFinishLoad(cb: () => void): void {
+    this.loadCbs.push(cb);
+  }
+  emitDidFinishLoad(): void {
+    for (const cb of this.loadCbs) cb();
+  }
+  onZoomChanged(cb: () => void): void {
+    this.zoomCbs.push(cb);
+  }
+  emitZoomChanged(): void {
+    for (const cb of this.zoomCbs) cb();
+  }
+  onBeforeInput(cb: (input: { key: string; control: boolean; meta: boolean; alt: boolean }) => boolean): void {
+    this.beforeInputCb = cb;
+  }
+  emitBeforeInput(input: { key: string; control: boolean; meta: boolean; alt: boolean }): boolean {
+    return this.beforeInputCb?.(input) ?? false;
   }
   readonly sent: Array<{ channel: string; payload: unknown }> = [];
   send(channel: string, payload: unknown): void {

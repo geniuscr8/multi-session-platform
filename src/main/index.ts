@@ -33,6 +33,8 @@ import { createPowerAdapter } from './platform/powerMonitor.js';
 import { createAutoLock } from './security/autoLock.js';
 import { createHotkeyAdapter } from './platform/hotkeys.js';
 import { HotkeyManager } from './system/hotkeys.js';
+import { createScreenAdapter } from './platform/screen.js';
+import { createWindowStateTracker } from './windows/windowState.js';
 import { registerPrivilegedSchemes, createFaviconProtocol } from './platform/protocol.js';
 import { FaviconService } from './features/favicon.js';
 import { createClipboardAdapter } from './platform/clipboard.js';
@@ -282,6 +284,14 @@ void appAdapter.whenReady().then(async () => {
   });
 
   const emailCopy = new EmailCopyService({ clipboard: createClipboardAdapter() });
+  const screenAdapter = createScreenAdapter();
+  const windowStateTracker = createWindowStateTracker({
+    screen: screenAdapter,
+    clock,
+    save: async (accountId, windowState) => {
+      await holder.accounts.update(accountId, { windowState });
+    },
+  });
   registerIpcHandlers({
     ipc: createIpcMainAdapter(),
     app: appAdapter,
@@ -303,6 +313,8 @@ void appAdapter.whenReady().then(async () => {
         onNewWindow: (account) => {
           void faviconService.fetchForAccount(account);
         },
+        windowStateTracker,
+        screen: screenAdapter,
       }),
     removeAccount: (account, removePartition) =>
       removeAccount(account, removePartition, {
