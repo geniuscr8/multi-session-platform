@@ -37,6 +37,10 @@ export default defineConfig({
     },
   },
   renderer: {
+    // @dnd-kit is React-based; run it on Preact via the compat layer.
+    resolve: {
+      alias: { react: 'preact/compat', 'react-dom': 'preact/compat' },
+    },
     define: {
       __BUILD_DATE__: JSON.stringify(new Date().toISOString()),
       __COMMIT_SHA__: JSON.stringify(process.env['GITHUB_SHA'] ?? 'local-dev'),
