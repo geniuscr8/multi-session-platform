@@ -70,11 +70,25 @@ export const validators: ValidatorMap = {
   'app:quit': emptyPayload(),
   'app:wipeAll': stubValidator(),
   // lock
-  'lock:status': stubValidator(),
-  'lock:setup': stubValidator(),
-  'lock:unlock': stubValidator(),
-  'lock:lock': stubValidator(),
-  'lock:changePassword': stubValidator(),
+  'lock:status': emptyPayload(),
+  'lock:setup': (payload) => {
+    const rec = keysOk(payload, ['password']);
+    if (rec === null || typeof rec['password'] !== 'string') return invalid();
+    return { ok: true, value: { password: rec['password'] } };
+  },
+  'lock:unlock': (payload) => {
+    const rec = keysOk(payload, ['password']);
+    if (rec === null || typeof rec['password'] !== 'string') return invalid();
+    return { ok: true, value: { password: rec['password'] } };
+  },
+  'lock:lock': emptyPayload(),
+  'lock:changePassword': (payload) => {
+    const rec = keysOk(payload, ['oldPassword', 'newPassword']);
+    if (rec === null || typeof rec['oldPassword'] !== 'string' || typeof rec['newPassword'] !== 'string') {
+      return invalid();
+    }
+    return { ok: true, value: { oldPassword: rec['oldPassword'], newPassword: rec['newPassword'] } };
+  },
   // accounts
   'accounts:list': emptyPayload(),
   'accounts:get': validateId,

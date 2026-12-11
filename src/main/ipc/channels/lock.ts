@@ -1,11 +1,16 @@
+import type { LockService } from '../../security/lockService.js';
 import type { HandleFn } from '../handler.js';
-import { registerStub } from '../handler.js';
 
-/** TODO(Phases 16–17): master password, lock transitions, backoff, change. */
-export function registerLockChannels(handle: HandleFn): void {
-  registerStub(handle, 'lock:status');
-  registerStub(handle, 'lock:setup');
-  registerStub(handle, 'lock:unlock');
-  registerStub(handle, 'lock:lock');
-  registerStub(handle, 'lock:changePassword');
+/** Lock channels (plan Phase 16): status, setup, unlock, lock, change. */
+export function registerLockChannels(
+  handle: HandleFn,
+  deps: { lock: LockService },
+): void {
+  handle('lock:status', () => deps.lock.status());
+  handle('lock:setup', ({ password }) => deps.lock.setup(password));
+  handle('lock:unlock', ({ password }) => deps.lock.unlock(password));
+  handle('lock:lock', () => deps.lock.lock());
+  handle('lock:changePassword', ({ oldPassword, newPassword }) =>
+    deps.lock.changePassword(oldPassword, newPassword),
+  );
 }

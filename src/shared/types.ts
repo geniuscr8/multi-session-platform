@@ -172,6 +172,14 @@ export interface NotificationEvent {
   at: string;
 }
 
+/** Lock status exposed to the UI (plan §7.6 lock:status). */
+export interface LockStatusInfo {
+  locked: boolean;
+  configured: boolean;
+  lastUnlockAt: string | null;
+  recoveryRequired: boolean;
+}
+
 /** Partial diagnostics snapshot (Phase 8); expanded in Phase 29. */
 export interface DiagnosticsSnapshot {
   version: string;
@@ -209,6 +217,13 @@ export interface Api {
     open: (id: string) => Promise<IpcResult<{ windowId: string }>>;
     remove: (id: string, removePartition?: boolean) => Promise<IpcResult<null>>;
     reorder: (ids: string[]) => Promise<IpcResult<null>>;
+  };
+  lock: {
+    status: () => Promise<IpcResult<LockStatusInfo>>;
+    setup: (password: string) => Promise<IpcResult<null>>;
+    unlock: (password: string) => Promise<IpcResult<null>>;
+    lock: () => Promise<IpcResult<null>>;
+    changePassword: (oldPassword: string, newPassword: string) => Promise<IpcResult<null>>;
   };
   sessions: {
     listOpen: () => Promise<IpcResult<string[]>>;

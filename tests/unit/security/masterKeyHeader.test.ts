@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
   ARGON2ID_BASELINE,
@@ -8,24 +7,12 @@ import {
   recoverInterruptedPasswordChange,
   serializeKeyHeader,
   unlockWithPassword,
-  type KdfPort,
   type KeyHeaderDeps,
 } from '../../../src/main/security/masterKeyHeader.js';
 import { deriveStoreKey } from '../../../src/main/security/keyHierarchy.js';
 import { STORE_KEY_LABELS } from '../../../src/shared/constants.js';
-import { FakeClock, FakeFileSystem, FakeRandom } from '../../helpers/fakes.js';
+import { FakeClock, FakeFileSystem, FakeKdf, FakeRandom } from '../../helpers/fakes.js';
 import { createPaths } from '../../../src/main/system/paths.js';
-
-/** TEST DOUBLE ONLY: fast deterministic KDF stand-in. Production uses Argon2id. */
-class FakeKdf implements KdfPort {
-  derive(password: string, salt: Uint8Array): Promise<Uint8Array> {
-    let data = Buffer.concat([Buffer.from(salt), Buffer.from(password, 'utf8')]);
-    for (let i = 0; i < 4; i += 1) {
-      data = createHash('sha256').update(data).digest();
-    }
-    return Promise.resolve(new Uint8Array(data));
-  }
-}
 
 const OLD = 'old-password-42';
 const NEW = 'new-password-43';

@@ -10,7 +10,10 @@ import type { AuditHook } from '../../src/main/ipc/handler.js';
 import type { IpcMainPort } from '../../src/main/platform/types.js';
 import type { ChannelId, ResponseMap } from '../../src/shared/ipc-contract.js';
 import type { IpcResult } from '../../src/shared/types.js';
-import { FakeApp } from './fakes.js';
+import { FakeApp, FakeKdf } from './fakes.js';
+import { KeyCache } from '../../src/main/security/keyCache.js';
+import { LockStateMachine } from '../../src/main/security/lockState.js';
+import { createLockService } from '../../src/main/security/lockService.js';
 import { makeStorageContext } from './storage.js';
 
 /** In-memory ipcMain capturing registered handlers. */
@@ -86,6 +89,19 @@ export function makeIpcHarness() {
   const sessionPort = new FakeSession();
   const perf = createPerf({ app, clock: ctx.clock });
   perf.markReady();
+  const keyCache = new KeyCache();
+  const lockState = new LockStateMachine({ keyCache, clock: ctx.clock });
+  const lock = createLockService({
+    fs: ctx.fs,
+    random: ctx.random,
+    kdf: new FakeKdf(),
+    clock: ctx.clock,
+    paths: ctx.paths,
+    lockState,
+    keyCache,
+    recovery: ctx.recovery,
+    audit,
+  });
   const openedAccountIds: string[] = [];
   const cleanupDeps = {
     registry,
@@ -118,8 +134,9 @@ export function makeIpcHarness() {
     perf,
     recovery: ctx.recovery,
     startedAtMs: 0,
+    lock,
     clock: ctx.clock,
     audit,
   });
-  return { ipc, app, audit, ctx, accounts, groups, config, registry, openedAccountIds, sessionPort };
+  return { ipc, app, audit, ctx, accounts, groups, config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState };
 }

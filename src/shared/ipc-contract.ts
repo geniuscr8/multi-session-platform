@@ -6,6 +6,7 @@ import type {
   Config,
   DiagnosticsSnapshot,
   Group,
+  LockStatusInfo,
   NotificationEvent,
 } from './types.js';
 
@@ -122,10 +123,10 @@ export interface RequestMap {
   'app:quit': Record<string, never>;
   'app:wipeAll': { confirm: string };
   // lock
-  'lock:status': StubRequest;
+  'lock:status': Record<string, never>;
   'lock:setup': { password: string };
   'lock:unlock': { password: string };
-  'lock:lock': StubRequest;
+  'lock:lock': Record<string, never>;
   'lock:changePassword': { oldPassword: string; newPassword: string };
   // accounts
   'accounts:list': Record<string, never>;
@@ -198,7 +199,7 @@ export interface ResponseMap {
   'app:quit': null;
   'app:wipeAll': StubResponse;
   // lock
-  'lock:status': StubResponse;
+  'lock:status': LockStatusInfo;
   'lock:setup': StubResponse;
   'lock:unlock': StubResponse;
   'lock:lock': StubResponse;

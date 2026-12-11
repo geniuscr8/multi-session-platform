@@ -13,6 +13,11 @@ import { createShellAdapter } from './platform/shell.js';
 import { createWindowFactory } from './platform/windowFactory.js';
 import { noopAuditHook } from './ipc/handler.js';
 import { registerIpcHandlers } from './ipc/index.js';
+import { createArgon2idKdf } from './security/argon2kdf.js';
+import { KeyCache } from './security/keyCache.js';
+import { LockStateMachine } from './security/lockState.js';
+import { createLockService } from './security/lockService.js';
+import { recoverInterruptedPasswordChange } from './security/masterKeyHeader.js';
 import { clearSession, closeAccountWindow, removeAccount } from './sessions/cleanup.js';
 import { createLogger } from './system/logger.js';
 import { createPerf } from './system/perf.js';
@@ -91,6 +96,31 @@ void appAdapter.whenReady().then(async () => {
   });
 
   const recovery = new RecoveryRegistry();
+  const interrupted = await recoverInterruptedPasswordChange({ fs, paths });
+  if (interrupted !== 'none') {
+    logger.warn('app.start', 'recovered interrupted password change', {
+      result: interrupted,
+    });
+  }
+  const registry = new WindowRegistry();
+  const keyCache = new KeyCache();
+  const lockState = new LockStateMachine({
+    keyCache,
+    clock,
+    onLock: () => registry.closeAll(),
+  });
+  const random = createRandomSource();
+  const lock = createLockService({
+    fs,
+    random,
+    kdf: createArgon2idKdf(),
+    clock,
+    paths,
+    lockState,
+    keyCache,
+    recovery,
+    audit: noopAuditHook,
+  });
   const accounts = createAccountsStore({
     fs,
     clock,
@@ -102,7 +132,6 @@ void appAdapter.whenReady().then(async () => {
   const groups = createGroupStore({ fs, clock, logger, recovery, paths });
   const configStore = createConfigStore({ fs, clock, logger, recovery, paths });
   const config = await configStore.get();
-  const registry = new WindowRegistry();
   const shell = createShellAdapter();
   const sessionPort = createSessionAdapter();
   const startedAtMs = clock.monotonicMs();
@@ -162,6 +191,7 @@ void appAdapter.whenReady().then(async () => {
     recovery,
     startedAtMs,
     clock,
+    lock,
     // TODO(Phase 19): replace with the encrypted audit log.
     audit: noopAuditHook,
   });

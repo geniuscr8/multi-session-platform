@@ -7,6 +7,7 @@ import type { AppPaths } from '../system/paths.js';
 import type { WindowRegistry } from '../windows/registry.js';
 import type { Perf } from '../system/perf.js';
 import type { RecoveryRegistry } from '../accounts/recovery.js';
+import type { LockService } from '../security/lockService.js';
 import { registerAccountsChannels } from './channels/accounts.js';
 import { registerAppChannels } from './channels/app.js';
 import { registerAuditChannels } from './channels/audit.js';
@@ -41,6 +42,7 @@ export interface IpcDependencies {
   recovery: RecoveryRegistry;
   startedAtMs: number;
   clock: ClockPort;
+  lock: LockService;
   audit: AuditHook;
 }
 
@@ -57,7 +59,7 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
   });
   registerGroupsChannels(handle, { groups: deps.groups });
   registerSettingsChannels(handle, { config: deps.config, audit: deps.audit });
-  registerLockChannels(handle);
+  registerLockChannels(handle, { lock: deps.lock });
   registerSessionsChannels(handle, {
     registry: deps.registry,
     accounts: deps.accounts,

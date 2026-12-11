@@ -34,6 +34,14 @@ const api: Api = {
     clear: (id) => invoke(CHANNELS.sessions.clear, { id }),
     closeWindow: (id) => invoke(CHANNELS.sessions.closeWindow, { id }),
   },
+  lock: {
+    status: () => invoke(CHANNELS.lock.status, {}),
+    setup: (password) => invoke(CHANNELS.lock.setup, { password }),
+    unlock: (password) => invoke(CHANNELS.lock.unlock, { password }),
+    lock: () => invoke(CHANNELS.lock.lock, {}),
+    changePassword: (oldPassword, newPassword) =>
+      invoke(CHANNELS.lock.changePassword, { oldPassword, newPassword }),
+  },
   groups: {
     list: () => invoke(CHANNELS.groups.list, {}),
     add: (input) => invoke(CHANNELS.groups.add, input),

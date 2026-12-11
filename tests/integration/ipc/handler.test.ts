@@ -24,7 +24,7 @@ describe('IPC handler pipeline (plan Phase 4)', () => {
 
   it('returns FEATURE_NOT_READY for planned channels', async () => {
     const { ipc } = makeIpcHarness();
-    const result = await ipc.invoke('lock:status', {});
+    const result = await ipc.invoke('backup:list', {});
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.error.code).toBe('FEATURE_NOT_READY');

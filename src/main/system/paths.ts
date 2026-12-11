@@ -24,6 +24,7 @@ export interface AppPaths {
   configEncFile: string;
   masterKeyHeaderFile: string;
   masterKeyHeaderNewFile: string;
+  securityEventsFile: string;
   lockFile: string;
 }
 
@@ -46,6 +47,7 @@ export function createPaths(baseDir: string): AppPaths {
     configEncFile: join(dataDir, 'config.enc'),
     masterKeyHeaderFile: join(dataDir, 'master.keyhdr'),
     masterKeyHeaderNewFile: join(dataDir, 'master.keyhdr.new'),
+    securityEventsFile: join(dataDir, 'security-events.json'),
     lockFile: join(dataDir, '.lock'),
   };
 }
