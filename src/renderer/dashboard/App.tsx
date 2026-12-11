@@ -29,12 +29,18 @@ import {
 } from './state.js';
 import { applyTheme } from '../shared/theme.js';
 import type { Account, AccountPatch, Config } from '../../shared/types.js';
+import type { ComponentProps, ComponentType } from 'preact';
+import type { CommandPalette as CommandPaletteComponent } from './components/CommandPalette.js';
+
+type PaletteProps = ComponentProps<typeof CommandPaletteComponent>;
 
 export function App() {
   const [pendingRemove, setPendingRemove] = useState<Account | null>(null);
   const [alsoDeleteSession, setAlsoDeleteSession] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [settingsAccount, setSettingsAccount] = useState<Account | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [PaletteComp, setPaletteComp] = useState<ComponentType<PaletteProps> | null>(null);
 
   useEffect(() => {
     api.accounts
@@ -67,6 +73,15 @@ export function App() {
       .catch(() => undefined);
 
     const onKeyDown = (event: KeyboardEvent): void => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        if (event.repeat) return;
+        addModalOpen.value = false;
+        setSettingsAccount(null);
+        setPendingRemove(null);
+        void openPalette();
+        return;
+      }
       if (event.ctrlKey && event.key.toLowerCase() === 'n') {
         event.preventDefault();
         addModalOpen.value = true;
@@ -77,6 +92,14 @@ export function App() {
       window.removeEventListener('keydown', onKeyDown);
     };
   }, []);
+
+  async function openPalette(): Promise<void> {
+    if (PaletteComp === null) {
+      const mod = await import('./components/CommandPalette.js');
+      setPaletteComp(() => mod.CommandPalette);
+    }
+    setPaletteOpen(true);
+  }
 
   async function handleAdd(values: AddAccountValues): Promise<void> {
     const account = await api.accounts.add(values);
@@ -312,6 +335,22 @@ export function App() {
         onCancel={() => setPendingRemove(null)}
         onConfirm={() => void confirmRemove()}
       />
+      {paletteOpen && PaletteComp !== null ? (
+        <PaletteComp
+          accounts={accounts.value}
+          onClose={() => setPaletteOpen(false)}
+          onOpenAccount={(a) => void handleOpen(a)}
+          onAddAccount={() => (addModalOpen.value = true)}
+          onOpenSettings={() => navigate('settings')}
+          onLock={() => {
+            void api.lock
+              .lock()
+              .catch((error: unknown) =>
+                showToast('error', error instanceof ApiError ? error.message : 'Could not lock the app.'),
+              );
+          }}
+        />
+      ) : null}
       <Toast />
     </div>
   );

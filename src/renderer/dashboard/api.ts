@@ -47,6 +47,10 @@ export const api = {
       unwrap(window.api.groups.update(id, patch)),
     remove: (id: string): Promise<null> => unwrap(window.api.groups.remove(id)),
   },
+  lock: {
+    status: () => unwrap(window.api.lock.status()),
+    lock: (): Promise<null> => unwrap(window.api.lock.lock()),
+  },
   settings: {
     get: (): Promise<Config> => unwrap(window.api.settings.get()),
     set: (patch: Partial<Config>): Promise<Config> => unwrap(window.api.settings.set(patch)),
