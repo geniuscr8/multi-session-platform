@@ -34,6 +34,12 @@ export interface LockServiceDeps {
   keyCache: KeyCache;
   recovery: RecoveryRegistry;
   audit: AuditHook;
+  /**
+   * Runs after cryptographic verification, with lock state already
+   * flipped to unlocked (so guarded stores are reachable). If it
+   * throws, the app re-locks and the error propagates.
+   */
+  onUnlocked?: (ark: Uint8Array) => Promise<void>;
 }
 
 export interface LockService {
@@ -118,10 +124,16 @@ export function createLockService(deps: LockServiceDeps): LockService {
         await recordFailure(header);
         throw new AppError('LOCK_WRONG_PASSWORD');
       }
+      lockState.unlock(ark);
+      try {
+        await deps.onUnlocked?.(ark);
+      } catch (error) {
+        await lockState.lock();
+        throw error;
+      }
       if (header.failureCount !== 0 || header.lastFailureAt !== null) {
         await persistHeader({ ...header, failureCount: 0, lastFailureAt: null });
       }
-      lockState.unlock(ark);
       await importSecurityEvents();
       audit.record('app.unlock', null, {});
       return null;

@@ -1,7 +1,10 @@
 import { join } from 'node:path';
-import { createAccountsStore } from './accounts/store.js';
-import { createGroupStore } from './accounts/groupStore.js';
-import { createConfigStore } from './accounts/configStore.js';
+import {
+  StoreSetHolder,
+  createStoreSet,
+  recreateEncryptedStores,
+} from './accounts/storeSet.js';
+import { defaultConfig } from '../shared/types.js';
 import { RecoveryRegistry } from './accounts/recovery.js';
 import { createAppAdapter } from './platform/app.js';
 import { createClock } from './platform/clock.js';
@@ -109,10 +112,23 @@ void appAdapter.whenReady().then(async () => {
     clock,
     onLock: () => registry.closeAll(),
   });
-  const random = createRandomSource();
+  const configuredAtBoot = await fs.exists(paths.masterKeyHeaderFile);
+  if (configuredAtBoot) lockState.markConfigured();
+  const guardLocked = () => lockState.isConfigured() && !lockState.isUnlocked();
+  const storeSetDeps = {
+    fs,
+    clock,
+    logger,
+    recovery,
+    paths,
+    random: createRandomSource(),
+    guardLocked,
+  };
+  const holder = new StoreSetHolder(createStoreSet(storeSetDeps, null));
+  let config = configuredAtBoot ? defaultConfig() : await holder.config.get();
   const lock = createLockService({
     fs,
-    random,
+    random: createRandomSource(),
     kdf: createArgon2idKdf(),
     clock,
     paths,
@@ -120,18 +136,11 @@ void appAdapter.whenReady().then(async () => {
     keyCache,
     recovery,
     audit: noopAuditHook,
+    onUnlocked: async (ark) => {
+      await recreateEncryptedStores(holder, storeSetDeps, ark);
+      config = await holder.config.get();
+    },
   });
-  const accounts = createAccountsStore({
-    fs,
-    clock,
-    logger,
-    recovery,
-    paths,
-    random: createRandomSource(),
-  });
-  const groups = createGroupStore({ fs, clock, logger, recovery, paths });
-  const configStore = createConfigStore({ fs, clock, logger, recovery, paths });
-  const config = await configStore.get();
   const shell = createShellAdapter();
   const sessionPort = createSessionAdapter();
   const startedAtMs = clock.monotonicMs();
@@ -165,9 +174,9 @@ void appAdapter.whenReady().then(async () => {
     ipc: createIpcMainAdapter(),
     app: appAdapter,
     paths,
-    accounts,
-    groups,
-    config: configStore,
+    accounts: () => holder.accounts,
+    groups: () => holder.groups,
+    config: () => holder.config,
     registry,
     openAccount: (account) =>
       openAccountWindow(account, {
@@ -177,13 +186,13 @@ void appAdapter.whenReady().then(async () => {
         shell,
         config,
         onOpened: (id) => {
-          void accounts.update(id, { lastOpenedAt: clock.nowIso() });
+          void holder.accounts.update(id, { lastOpenedAt: clock.nowIso() });
         },
       }),
     removeAccount: (account, removePartition) =>
       removeAccount(account, removePartition, {
         ...cleanupDeps,
-        removeFromStore: (id) => accounts.remove(id),
+        removeFromStore: (id) => holder.accounts.remove(id),
       }),
     clearSession: (account) => clearSession(account, cleanupDeps),
     closeWindow: (id) => closeAccountWindow(id, cleanupDeps),

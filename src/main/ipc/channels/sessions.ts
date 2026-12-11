@@ -7,7 +7,7 @@ import type { WindowRegistry } from '../../windows/registry.js';
 /** Session channels (plan Phase 7): list, clear, close; health in Phase 15. */
 export interface SessionsChannelDeps {
   registry: WindowRegistry;
-  accounts: AccountsStore;
+  accounts: () => AccountsStore;
   clearSession: (account: Account) => Promise<void>;
   closeWindow: (id: string) => Promise<void>;
 }
@@ -19,9 +19,9 @@ export function registerSessionsChannels(
   registerStub(handle, 'sessions:status');
   registerStub(handle, 'sessions:checkNow');
   handle('sessions:clear', async ({ id }) => {
-    const account = await deps.accounts.get(id);
+    const account = await deps.accounts().get(id);
     await deps.clearSession(account);
-    await deps.accounts.update(id, { healthStatus: 'unknown' });
+    await deps.accounts().update(id, { healthStatus: 'unknown' });
     return null;
   });
   handle('sessions:listOpen', () => deps.registry.list());

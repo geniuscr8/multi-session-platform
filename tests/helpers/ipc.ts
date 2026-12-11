@@ -1,6 +1,8 @@
-import { createAccountsStore } from '../../src/main/accounts/store.js';
-import { createGroupStore } from '../../src/main/accounts/groupStore.js';
-import { createConfigStore } from '../../src/main/accounts/configStore.js';
+import {
+  StoreSetHolder,
+  createStoreSet,
+  recreateEncryptedStores,
+} from '../../src/main/accounts/storeSet.js';
 import { registerIpcHandlers } from '../../src/main/ipc/index.js';
 import { WindowRegistry } from '../../src/main/windows/registry.js';
 import { clearSession, closeAccountWindow, removeAccount } from '../../src/main/sessions/cleanup.js';
@@ -61,28 +63,15 @@ export class RecordingAudit implements AuditHook {
 export function makeIpcHarness() {
   const ctx = makeStorageContext();
   const app = new FakeApp();
-  const accounts = createAccountsStore({
+  const storeSetDeps = {
     fs: ctx.fs,
     clock: ctx.clock,
     logger: ctx.logger,
     recovery: ctx.recovery,
     paths: ctx.paths,
     random: ctx.random,
-  });
-  const groups = createGroupStore({
-    fs: ctx.fs,
-    clock: ctx.clock,
-    logger: ctx.logger,
-    recovery: ctx.recovery,
-    paths: ctx.paths,
-  });
-  const config = createConfigStore({
-    fs: ctx.fs,
-    clock: ctx.clock,
-    logger: ctx.logger,
-    recovery: ctx.recovery,
-    paths: ctx.paths,
-  });
+  };
+  const holder = new StoreSetHolder(createStoreSet(storeSetDeps, null));
   const audit = new RecordingAudit();
   const ipc = new FakeIpcMain();
   const registry = new WindowRegistry();
@@ -101,6 +90,9 @@ export function makeIpcHarness() {
     keyCache,
     recovery: ctx.recovery,
     audit,
+    onUnlocked: async (ark) => {
+      await recreateEncryptedStores(holder, storeSetDeps, ark);
+    },
   });
   const openedAccountIds: string[] = [];
   const cleanupDeps = {
@@ -116,9 +108,9 @@ export function makeIpcHarness() {
     ipc,
     app,
     paths: ctx.paths,
-    accounts,
-    groups,
-    config,
+    accounts: () => holder.accounts,
+    groups: () => holder.groups,
+    config: () => holder.config,
     registry,
     openAccount: (account) => {
       openedAccountIds.push(account.id);
@@ -127,7 +119,7 @@ export function makeIpcHarness() {
     removeAccount: (account, removePartition) =>
       removeAccount(account, removePartition, {
         ...cleanupDeps,
-        removeFromStore: (id) => accounts.remove(id),
+        removeFromStore: (id) => holder.accounts.remove(id),
       }),
     clearSession: (account) => clearSession(account, cleanupDeps),
     closeWindow: (id) => closeAccountWindow(id, cleanupDeps),
@@ -138,5 +130,5 @@ export function makeIpcHarness() {
     clock: ctx.clock,
     audit,
   });
-  return { ipc, app, audit, ctx, accounts, groups, config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState };
+  return { ipc, app, audit, ctx, holder, accounts: holder.accounts, groups: holder.groups, config: holder.config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState };
 }

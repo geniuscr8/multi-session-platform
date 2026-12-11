@@ -11,8 +11,8 @@ export interface DiagnosticsChannelDeps {
   app: AppPort;
   perf: Perf;
   registry: WindowRegistry;
-  accounts: AccountsStore;
-  groups: GroupStore;
+  accounts: () => AccountsStore;
+  groups: () => GroupStore;
   recovery: RecoveryRegistry;
   clock: ClockPort;
   startedAtMs: number;
@@ -34,8 +34,8 @@ export function registerDiagnosticsChannels(
       memoryTotalMb: memory.totalMb,
       memoryByType: memory.byType,
       openSessions: deps.registry.size(),
-      accountsCount: (await deps.accounts.list()).length,
-      groupsCount: (await deps.groups.list()).length,
+      accountsCount: (await deps.accounts().list()).length,
+      groupsCount: (await deps.groups().list()).length,
       recoveryRequired,
       warnings: recoveryRequired ? ['RECOVERY_REQUIRED'] : [],
     };

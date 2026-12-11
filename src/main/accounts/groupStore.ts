@@ -16,6 +16,7 @@ export interface GroupStoreDeps {
   paths: AppPaths;
   /** When set (post-unlock), persist to groups.enc instead of groups.json. */
   encryption?: StoreEncryption;
+  guardLocked?: () => boolean;
 }
 
 export interface GroupPatch {
@@ -65,6 +66,7 @@ export function createGroupStore(deps: GroupStoreDeps): GroupStore {
     defaults: () => seedGroups(clock),
     persistDefaultsOnFirstRun: true,
     ...(deps.encryption !== undefined ? { encryption: deps.encryption } : {}),
+    ...(deps.guardLocked !== undefined ? { lockedWhen: deps.guardLocked } : {}),
     // Groups have canonical seeded defaults: a missing groups file is a
     // first-run seed unless encrypted accounts already exist (then a
     // missing groups.enc means deletion/corruption). Checking plaintext

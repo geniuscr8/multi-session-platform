@@ -20,6 +20,7 @@ export interface ConfigStoreDeps {
   paths: AppPaths;
   /** When set (post-unlock), persist to config.enc instead of config.json. */
   encryption?: StoreEncryption;
+  guardLocked?: () => boolean;
 }
 
 export interface ConfigStore {
@@ -71,6 +72,7 @@ export function createConfigStore(deps: ConfigStoreDeps): ConfigStore {
     serialize: (config) => config,
     defaults: () => defaultConfig(),
     ...(deps.encryption !== undefined ? { encryption: deps.encryption } : {}),
+    ...(deps.guardLocked !== undefined ? { lockedWhen: deps.guardLocked } : {}),
     // Config has canonical defaults: a missing config file falls back to
     // defaults unless encrypted accounts already exist (then a missing
     // config.enc means deletion/corruption). See groupStore.ts.

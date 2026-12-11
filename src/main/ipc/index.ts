@@ -30,9 +30,9 @@ export interface IpcDependencies {
   ipc: IpcMainPort;
   app: AppPort;
   paths: AppPaths;
-  accounts: AccountsStore;
-  groups: GroupStore;
-  config: ConfigStore;
+  accounts: () => AccountsStore;
+  groups: () => GroupStore;
+  config: () => ConfigStore;
   registry: WindowRegistry;
   openAccount: (account: Account) => string;
   removeAccount: (account: Account, removePartition: boolean) => Promise<void>;

@@ -47,6 +47,8 @@ export interface JsonStoreOptions<T> {
   backups?: number;
   /** Encrypted-envelope configuration. Omit for plaintext (pre-Phase 17). */
   encryption?: StoreEncryption;
+  /** When it returns true, every load/save fails with LOCK_APP_LOCKED. */
+  lockedWhen?: () => boolean;
 }
 
 export interface JsonStore<T> {
@@ -140,6 +142,7 @@ export function createJsonStore<T>(options: JsonStoreOptions<T>): JsonStore<T> {
   }
 
   async function loadInner(): Promise<T> {
+    if (options.lockedWhen?.() === true) throw new AppError('LOCK_APP_LOCKED');
     const primary = await readEach(file);
     if (primary !== null && primary.ok) return primary.value;
 
@@ -167,6 +170,7 @@ export function createJsonStore<T>(options: JsonStoreOptions<T>): JsonStore<T> {
   }
 
   async function saveInner(value: T): Promise<void> {
+    if (options.lockedWhen?.() === true) throw new AppError('LOCK_APP_LOCKED');
     const serialized = options.serialize(value);
     const check = options.parse(serialized);
     if (!check.ok) throw new AppError('STORE_WRITE_FAILED', `${name}: refusing to persist invalid data`);
@@ -224,6 +228,8 @@ export interface AccountsStoreDeps {
   random: RandomSource;
   /** When set (post-unlock), persist to accounts.enc instead of accounts.json. */
   encryption?: StoreEncryption;
+  /** Blocks all access while locked (configured-but-locked startup). */
+  guardLocked?: () => boolean;
 }
 
 export interface AddAccountInput {
@@ -261,6 +267,8 @@ export interface AccountsStore {
   update(id: string, patch: AccountPatch): Promise<Account>;
   remove(id: string): Promise<void>;
   reorder(ids: string[]): Promise<void>;
+  /** Replace the full account list (restore/init paths). */
+  save(accounts: Account[]): Promise<void>;
 }
 
 export function createAccountsStore(deps: AccountsStoreDeps): AccountsStore {
@@ -277,6 +285,7 @@ export function createAccountsStore(deps: AccountsStoreDeps): AccountsStore {
     serialize: (accounts) => accounts,
     defaults: () => [],
     ...(deps.encryption !== undefined ? { encryption: deps.encryption } : {}),
+    ...(deps.guardLocked !== undefined ? { lockedWhen: deps.guardLocked } : {}),
     hasOtherArtifacts: anyExists(fs, [
       paths.masterKeyHeaderFile,
       paths.groupsFile,
@@ -386,5 +395,6 @@ export function createAccountsStore(deps: AccountsStoreDeps): AccountsStore {
         const next = ids.map((id, index) => ({ ...(byId.get(id) as Account), sortOrder: index }));
         return { next, result: undefined };
       }),
+    save: (accounts) => store.save(accounts),
   };
 }
