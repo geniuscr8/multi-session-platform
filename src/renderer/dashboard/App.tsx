@@ -38,7 +38,7 @@ import {
   visibleAccounts,
 } from './state.js';
 import { applyTheme } from '../shared/theme.js';
-import type { Account, AccountPatch, Config, HealEvent, Template, Workspace, WorkspaceSlot } from '../../shared/types.js';
+import type { Account, AccountPatch, AppVersionInfo, Config, HealEvent, Template, Workspace, WorkspaceSlot } from '../../shared/types.js';
 import type { ComponentProps, ComponentType } from 'preact';
 import type { CommandPalette as CommandPaletteComponent } from './components/CommandPalette.js';
 
@@ -51,6 +51,7 @@ export function App() {
   const [settingsAccount, setSettingsAccount] = useState<Account | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [crashEntries, setCrashEntries] = useState<WorkspaceSlot[] | null>(null);
+  const [versionInfo, setVersionInfo] = useState<AppVersionInfo | null>(null);
   const [healEvents, setHealEvents] = useState<HealEvent[] | null>(null);
   const [recoveryBusy, setRecoveryBusy] = useState(false);
   const [PaletteComp, setPaletteComp] = useState<ComponentType<PaletteProps> | null>(null);
@@ -101,6 +102,12 @@ export function App() {
       .report()
       .then((report) => {
         if (report.healEvents.length > 0) setHealEvents(report.healEvents);
+      })
+      .catch(() => undefined);
+    window.api.app
+      .getVersion()
+      .then((result) => {
+        if (result.ok) setVersionInfo(result.data);
       })
       .catch(() => undefined);
     api.settings
@@ -548,6 +555,7 @@ export function App() {
       ) : route.value === 'settings' && config.value !== null ? (
         <Settings
           config={config.value}
+          versionInfo={versionInfo}
           onSave={handleSettingsSave}
           onBack={() => navigate('dashboard')}
           onWipeAll={async (confirm) => {

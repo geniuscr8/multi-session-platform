@@ -37,6 +37,10 @@ export default defineConfig({
     },
   },
   renderer: {
+    define: {
+      __BUILD_DATE__: JSON.stringify(new Date().toISOString()),
+      __COMMIT_SHA__: JSON.stringify(process.env['GITHUB_SHA'] ?? 'local-dev'),
+    },
     root: rendererRoot,
     plugins: [devCsp()],
     build: {

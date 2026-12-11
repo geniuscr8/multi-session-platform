@@ -1,6 +1,6 @@
 import { ArrowLeft, Keyboard } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
-import type { BackupInfo, Config } from '../../../shared/types.js';
+import type { AppVersionInfo, BackupInfo, Config } from '../../../shared/types.js';
 import { api } from '../api.js';
 import { formatAccelerator } from '../hotkeyFormat.js';
 
@@ -8,6 +8,7 @@ type HotkeyField = keyof Config['hotkeys'];
 
 interface SettingsProps {
   config: Config;
+  versionInfo: AppVersionInfo | null;
   onSave: (patch: Partial<Config>) => Promise<void>;
   onBack: () => void;
   onWipeAll: (confirm: string) => Promise<void>;
@@ -16,7 +17,7 @@ interface SettingsProps {
 
 const ACCENT_PRESETS = ['#6c8cff', '#a855f7', '#34d399', '#f59e0b', '#f16a6a', '#38bdf8'];
 
-export function Settings({ config, onSave, onBack, onWipeAll, onOpenCrashesFolder }: SettingsProps) {
+export function Settings({ config, versionInfo, onSave, onBack, onWipeAll, onOpenCrashesFolder }: SettingsProps) {
   const [wipeArmed, setWipeArmed] = useState(false);
   const [wipePhrase, setWipePhrase] = useState('');
   const [capturing, setCapturing] = useState<HotkeyField | null>(null);
@@ -205,6 +206,34 @@ export function Settings({ config, onSave, onBack, onWipeAll, onOpenCrashesFolde
           sign-in.
         </p>
         <BackupsSection />
+      </section>
+
+      <section class="panel settings-section">
+        <h2 class="panel-title">About</h2>
+        <ul class="storage-sizes">
+          <li><span>App version</span><strong>{versionInfo?.version ?? '—'}</strong></li>
+          <li><span>Electron</span><strong>{versionInfo?.electron ?? '—'}</strong></li>
+          <li><span>Node (bundled)</span><strong>{versionInfo?.node ?? '—'}</strong></li>
+          <li><span>Build date</span><strong>{typeof __BUILD_DATE__ === 'string' ? __BUILD_DATE__ : '—'}</strong></li>
+          <li><span>Commit</span><strong>{typeof __COMMIT_SHA__ === 'string' ? __COMMIT_SHA__ : '—'}</strong></li>
+        </ul>
+        <button
+          type="button"
+          class="btn"
+          disabled={versionInfo === null}
+          onClick={() => {
+            const info = {
+              version: versionInfo?.version ?? 'unknown',
+              electron: versionInfo?.electron ?? 'unknown',
+              node: versionInfo?.node ?? 'unknown',
+              buildDate: typeof __BUILD_DATE__ === 'string' ? __BUILD_DATE__ : 'unknown',
+              commit: typeof __COMMIT_SHA__ === 'string' ? __COMMIT_SHA__ : 'unknown',
+            };
+            void navigator.clipboard?.writeText(JSON.stringify(info, null, 2)).catch(() => undefined);
+          }}
+        >
+          Copy info
+        </button>
       </section>
 
       <section class="panel settings-section danger-zone">
