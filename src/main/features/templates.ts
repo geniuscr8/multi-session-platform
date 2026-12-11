@@ -196,9 +196,9 @@ export class TemplateService {
 
   async apply(id: string): Promise<BulkOpenResult> {
     if (this.applying.has(id)) throw new AppError('TEMPLATE_APPLY_IN_PROGRESS');
-    const template = await this.deps.store().get(id);
     this.applying.add(id);
     try {
+      const template = await this.deps.store().get(id);
       const result = await bulkOpenAccounts(template.accountIds, {
         getAccount: this.deps.getAccount,
         openAccount: this.deps.openAccount,
