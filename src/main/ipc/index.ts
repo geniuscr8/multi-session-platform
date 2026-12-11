@@ -13,6 +13,8 @@ import type { HealthService } from '../sessions/health.js';
 import type { AuditLog } from '../system/auditLog.js';
 import type { WorkspaceService } from '../features/workspaces.js';
 import type { TemplateService } from '../features/templates.js';
+import type { BackupService } from '../backup/autoBackup.js';
+import type { RestoreService } from '../backup/restore.js';
 import type { BulkOpenResult } from '../../shared/types.js';
 import type { AppChannelDeps } from './channels/app.js';
 import { registerAccountsChannels } from './channels/accounts.js';
@@ -57,6 +59,8 @@ export interface IpcDependencies {
   auditLog: AuditLog;
   workspaces: WorkspaceService;
   templates: TemplateService;
+  backup: BackupService;
+  restore: RestoreService;
   openMany: (ids: string[]) => Promise<BulkOpenResult>;
   appChannels: AppChannelDeps;
   onAccountsChanged?: () => void;
@@ -90,7 +94,7 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
     health: deps.health,
   });
   registerAuditChannels(handle, { auditLog: deps.auditLog });
-  registerBackupChannels(handle);
+  registerBackupChannels(handle, { backup: deps.backup, restore: deps.restore });
   registerDiagnosticsChannels(handle, {
     app: deps.app,
     perf: deps.perf,

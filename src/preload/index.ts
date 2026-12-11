@@ -73,6 +73,13 @@ const api: Api = {
     remove: (id) => invoke(CHANNELS.templates.remove, { id }),
     apply: (id) => invoke(CHANNELS.templates.apply, { id }),
   },
+  backup: {
+    list: () => invoke(CHANNELS.backup.list, {}),
+    create: (input) => invoke(CHANNELS.backup.create, input),
+    verify: (input) => invoke(CHANNELS.backup.verify, input),
+    restore: (input) => invoke(CHANNELS.backup.restore, input),
+    delete: (filename) => invoke(CHANNELS.backup.delete, { filename }),
+  },
   audit: {
     list: (query) => invoke(CHANNELS.audit.list, query),
   },

@@ -21,6 +21,9 @@ import { EmailCopyService } from '../../src/main/features/emailCopy.js';
 import { AuditLog } from '../../src/main/system/auditLog.js';
 import { WorkspaceService } from '../../src/main/features/workspaces.js';
 import { TemplateService, bulkOpenAccounts } from '../../src/main/features/templates.js';
+import { BackupService } from '../../src/main/backup/autoBackup.js';
+import { RestoreService } from '../../src/main/backup/restore.js';
+import { AppError } from '../../src/shared/errors.js';
 import { wipeAllData } from '../../src/main/system/wipe.js';
 import { STORE_KEY_LABELS } from '../../src/shared/constants.js';
 import { HealthService } from '../../src/main/sessions/health.js';
@@ -175,6 +178,40 @@ export function makeIpcHarness() {
     random: ctx.random,
     sleep: () => Promise.resolve(),
   });
+  const backupService = new BackupService({
+    fs: ctx.fs,
+    random: ctx.random,
+    clock: ctx.clock,
+    logger: ctx.logger,
+    paths: ctx.paths,
+    audit: auditHook,
+    kdf: new FakeKdf(),
+    getAppVersion: () => 'test',
+    getAutoKey: () => {
+      try {
+        return keyCache.getStoreKey(STORE_KEY_LABELS.backup);
+      } catch {
+        throw new AppError('LOCK_APP_LOCKED');
+      }
+    },
+    getAccounts: () => holder.accounts.list(),
+    getGroups: () => holder.groups.list(),
+    getConfig: () => holder.config.get(),
+    getAuditRecords: () => auditLog.readAll(),
+  });
+  const restoreService = new RestoreService({
+    backup: backupService,
+    fs: ctx.fs,
+    clock: ctx.clock,
+    logger: ctx.logger,
+    paths: ctx.paths,
+    random: ctx.random,
+    audit: auditHook,
+    accounts: () => holder.accounts,
+    groups: () => holder.groups,
+    config: () => holder.config,
+    registry,
+  });
   const cleanupDeps = {
     registry,
     sessionPort,
@@ -216,6 +253,8 @@ export function makeIpcHarness() {
     auditLog,
     workspaces,
     templates,
+    backup: backupService,
+    restore: restoreService,
     openMany: (ids) =>
       bulkOpenAccounts(ids, {
         getAccount: (id) => holder.accounts.get(id),
@@ -233,5 +272,5 @@ export function makeIpcHarness() {
       openCrashesFolder: () => { wipeCalls.crashesOpened.push(ctx.paths.crashesDir); return Promise.resolve(); },
     },
   });
-  return { ipc, app, audit, ctx, holder, accounts: holder.accounts, groups: holder.groups, config: holder.config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState, clipboard, scheduledClears, emailCopy, externalOpened, auditLog, workspaces, templates, hotkeyPort, hotkeyManager, hotkeyCalls, wipeCalls };
+  return { ipc, app, audit, ctx, holder, accounts: holder.accounts, groups: holder.groups, config: holder.config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState, clipboard, scheduledClears, emailCopy, externalOpened, auditLog, workspaces, templates, backupService, restoreService, hotkeyPort, hotkeyManager, hotkeyCalls, wipeCalls };
 }

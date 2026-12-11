@@ -30,6 +30,8 @@ export interface GroupStore {
   update(id: string, patch: GroupPatch): Promise<Group>;
   remove(id: string): Promise<void>;
   resetToDefaults(): Promise<Group[]>;
+  /** Replace the full group list (restore paths). */
+  saveAll(groups: Group[]): Promise<void>;
 }
 
 const SEED_GROUPS: ReadonlyArray<{ id: string; label: string; color: string }> = [
@@ -119,5 +121,6 @@ export function createGroupStore(deps: GroupStoreDeps): GroupStore {
       const seeded = seedGroups(clock);
       return { next: seeded, result: seeded };
     }),
+    saveAll: (groups) => store.save(groups),
   };
 }

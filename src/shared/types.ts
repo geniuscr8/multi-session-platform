@@ -286,6 +286,33 @@ export interface AuditListResult {
   total: number;
 }
 
+export type BackupKind =
+  | 'auto'
+  | 'manual'
+  | 'pre-restore'
+  | 'pre-update'
+  | 'pre-rollback'
+  | 'export';
+
+export interface BackupInfo {
+  filename: string;
+  kind: BackupKind;
+  createdAt: string;
+  size: number;
+  checksum: string;
+  verifiedAt: string | null;
+}
+
+export interface BackupVerifyResult {
+  valid: boolean;
+  reason?: string;
+}
+
+export interface BackupRestoreResult {
+  restoredAccounts: number;
+  renamed: string[];
+}
+
 export const AUDIT_EVENT_TYPES: readonly AuditEventType[] = [
   'app.unlock', 'app.lock', 'app.wipe', 'app.unlockFailed',
   'lock.passwordChanged',
@@ -390,6 +417,13 @@ export interface Api {
     add: (input: { label: string; accountIds: string[]; staggerMs?: number }) => Promise<IpcResult<Template>>;
     remove: (id: string) => Promise<IpcResult<null>>;
     apply: (id: string) => Promise<IpcResult<BulkOpenResult>>;
+  };
+  backup: {
+    list: () => Promise<IpcResult<BackupInfo[]>>;
+    create: (input: { kind: 'auto' | 'manual'; password?: string }) => Promise<IpcResult<BackupInfo>>;
+    verify: (input: { filename: string; password?: string }) => Promise<IpcResult<BackupVerifyResult>>;
+    restore: (input: { filename: string; mode: 'merge' | 'replace'; password?: string }) => Promise<IpcResult<BackupRestoreResult>>;
+    delete: (filename: string) => Promise<IpcResult<null>>;
   };
   audit: {
     list: (query: {

@@ -208,11 +208,31 @@ export const validators: ValidatorMap = {
   },
   'audit:export': stubValidator(),
   'audit:verify': stubValidator(),
-  'backup:list': stubValidator(),
-  'backup:create': stubValidator(),
-  'backup:verify': stubValidator(),
-  'backup:restore': stubValidator(),
-  'backup:delete': stubValidator(),
+  'backup:list': emptyPayload(),
+  'backup:create': (payload) => {
+    const rec = keysOk(payload, ['kind'], ['password']);
+    if (rec === null || (rec['kind'] !== 'auto' && rec['kind'] !== 'manual')) return invalid();
+    if (rec['password'] !== undefined && typeof rec['password'] !== 'string') return invalid();
+    return { ok: true, value: rec as never };
+  },
+  'backup:verify': (payload) => {
+    const rec = keysOk(payload, ['filename'], ['password']);
+    if (rec === null || typeof rec['filename'] !== 'string') return invalid();
+    if (rec['password'] !== undefined && typeof rec['password'] !== 'string') return invalid();
+    return { ok: true, value: rec as never };
+  },
+  'backup:restore': (payload) => {
+    const rec = keysOk(payload, ['filename', 'mode'], ['password']);
+    if (rec === null || typeof rec['filename'] !== 'string') return invalid();
+    if (rec['mode'] !== 'merge' && rec['mode'] !== 'replace') return invalid();
+    if (rec['password'] !== undefined && typeof rec['password'] !== 'string') return invalid();
+    return { ok: true, value: rec as never };
+  },
+  'backup:delete': (payload) => {
+    const rec = keysOk(payload, ['filename']);
+    if (rec === null || typeof rec['filename'] !== 'string') return invalid();
+    return { ok: true, value: { filename: rec['filename'] } };
+  },
   'diagnostics:snapshot': emptyPayload(),
   'integrity:run': stubValidator(),
   'integrity:cleanOrphans': stubValidator(),

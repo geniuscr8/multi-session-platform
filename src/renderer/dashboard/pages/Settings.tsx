@@ -1,6 +1,7 @@
 import { ArrowLeft, Keyboard } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
-import type { Config } from '../../../shared/types.js';
+import type { BackupInfo, Config } from '../../../shared/types.js';
+import { api } from '../api.js';
 import { formatAccelerator } from '../hotkeyFormat.js';
 
 type HotkeyField = keyof Config['hotkeys'];
@@ -194,6 +195,18 @@ export function Settings({ config, onSave, onBack, onWipeAll, onOpenCrashesFolde
         </label>
       </section>
 
+
+      <section class="panel settings-section">
+        <h2 class="panel-title">Backups</h2>
+        <p class="muted field-note">
+          Backups protect accounts, groups, settings, and the audit log. They do not protect site
+          sessions (partitions are never backed up), and automatic backups need the original
+          master password file to read on another machine. Restored accounts always need a fresh
+          sign-in.
+        </p>
+        <BackupsSection />
+      </section>
+
       <section class="panel settings-section danger-zone">
         <h2 class="panel-title">Advanced</h2>
         <label class="check">
@@ -250,5 +263,158 @@ export function Settings({ config, onSave, onBack, onWipeAll, onOpenCrashesFolde
         )}
       </section>
     </main>
+  );
+}
+
+
+function BackupsSection() {
+  const [backups, setBackups] = useState<BackupInfo[]>([]);
+  const [exportPassword, setExportPassword] = useState('');
+  const [restoreFor, setRestoreFor] = useState<string | null>(null);
+  const [restoreMode, setRestoreMode] = useState<'merge' | 'replace'>('replace');
+  const [restorePassword, setRestorePassword] = useState('');
+  const [confirmPhrase, setConfirmPhrase] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  async function reload(): Promise<void> {
+    try {
+      setBackups(await api.backup.list());
+    } catch {
+      setMessage('Could not list backups.');
+    }
+  }
+
+  useEffect(() => {
+    void reload();
+  }, []);
+
+  async function act(fn: () => Promise<void>): Promise<void> {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await fn();
+    } catch {
+      setMessage('That backup action failed.');
+    } finally {
+      setBusy(false);
+      await reload();
+    }
+  }
+
+  return (
+    <div class="backups-section">
+      <div class="backup-actions">
+        <button
+          type="button"
+          class="btn btn-accent"
+          disabled={busy}
+          onClick={() => void act(async () => { await api.backup.create({ kind: 'auto' }); setMessage('Backup created and verified.'); })}
+        >
+          Create backup now
+        </button>
+        <input
+          type="password"
+          placeholder="Export password (12+ characters)"
+          aria-label="Export password"
+          value={exportPassword}
+          onInput={(e) => setExportPassword(e.currentTarget.value)}
+        />
+        <button
+          type="button"
+          class="btn"
+          disabled={busy || exportPassword.length < 12}
+          onClick={() => void act(async () => { await api.backup.create({ kind: 'manual', password: exportPassword }); setExportPassword(''); setMessage('Manual export created.'); })}
+        >
+          Create manual export
+        </button>
+      </div>
+      {message !== null ? <p class="muted">{message}</p> : null}
+      {backups.length === 0 ? (
+        <p class="muted">No backups yet.</p>
+      ) : (
+        <ul class="backup-list">
+          {backups.map((backup) => (
+            <li key={backup.filename} class="backup-row">
+              <span class="backup-kind">{backup.kind}</span>
+              <span class="backup-when">{new Date(backup.createdAt).toLocaleString()}</span>
+              <span class="muted">{Math.round(backup.size / 1024)} KB</span>
+              <span class={backup.verifiedAt !== null ? 'backup-verified' : 'muted'}>
+                {backup.verifiedAt !== null ? 'Verified' : 'Unverified'}
+              </span>
+              <button
+                type="button"
+                class="btn btn-sm"
+                disabled={busy}
+                onClick={() => void act(async () => {
+                  const verdict = await api.backup.verify({ filename: backup.filename });
+                  setMessage(verdict.valid ? 'Backup is valid.' : `Backup is damaged (${verdict.reason ?? 'unknown'}).`);
+                })}
+              >
+                Verify
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm"
+                disabled={busy}
+                onClick={() => { setRestoreFor(backup.filename); setConfirmPhrase(''); setRestorePassword(''); }}
+              >
+                Restore
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-danger-text"
+                disabled={busy}
+                onClick={() => void act(async () => { await api.backup.delete(backup.filename); })}
+              >
+                Delete
+              </button>
+              {restoreFor === backup.filename ? (
+                <div class="backup-restore-form">
+                  <label class="field">
+                    <span>Mode</span>
+                    <select value={restoreMode} onChange={(e) => setRestoreMode(e.currentTarget.value as 'merge' | 'replace')}>
+                      <option value="replace">Replace everything</option>
+                      <option value="merge">Merge (no overwrites)</option>
+                    </select>
+                  </label>
+                  {backup.kind === 'manual' || backup.kind === 'export' ? (
+                    <label class="field">
+                      <span>Export password</span>
+                      <input type="password" value={restorePassword} onInput={(e) => setRestorePassword(e.currentTarget.value)} />
+                    </label>
+                  ) : null}
+                  <label class="field">
+                    <span>Type RESTORE to confirm</span>
+                    <input value={confirmPhrase} onInput={(e) => setConfirmPhrase(e.currentTarget.value)} />
+                  </label>
+                  <div class="modal-actions">
+                    <button type="button" class="btn btn-sm" onClick={() => setRestoreFor(null)}>
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-accent"
+                      disabled={busy || confirmPhrase !== 'RESTORE'}
+                      onClick={() => void act(async () => {
+                        const result = await api.backup.restore({
+                          filename: backup.filename,
+                          mode: restoreMode,
+                          ...(restorePassword !== '' ? { password: restorePassword } : {}),
+                        });
+                        setRestoreFor(null);
+                        setMessage(`Restored ${result.restoredAccounts} accounts. Sign in again in each restored account window.`);
+                      })}
+                    >
+                      Restore backup
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

@@ -39,6 +39,9 @@ import { TrayManager } from './system/tray.js';
 import { createNotificationAdapter } from './platform/notifications.js';
 import { NotificationService } from './system/notifications.js';
 import { HealthService, HealthScheduler } from './sessions/health.js';
+import { BackupService, AutoBackupScheduler } from './backup/autoBackup.js';
+import { RestoreService } from './backup/restore.js';
+import { AppError } from '../shared/errors.js';
 import { WorkspaceService } from './features/workspaces.js';
 import { TemplateService, bulkOpenAccounts } from './features/templates.js';
 import { AdblockService } from './features/adblock.js';
@@ -176,12 +179,14 @@ void appAdapter.whenReady().then(async () => {
   const registry = new WindowRegistry();
   const screenAdapter = createScreenAdapter();
   let healthScheduler: HealthScheduler | null = null;
+  let backupScheduler: AutoBackupScheduler | null = null;
   const keyCache = new KeyCache();
   const lockState = new LockStateMachine({
     keyCache,
     clock,
     onLock: () => {
       healthScheduler?.stop();
+      backupScheduler?.stop();
       registry.closeAll();
       closeWindow(dashboard);
       dashboard = null;
@@ -288,6 +293,7 @@ void appAdapter.whenReady().then(async () => {
       lockWindow = null;
       createDashboard();
       healthScheduler?.start();
+      backupScheduler?.start();
     },
     onSetupCompleted: () => {
       closeWindow(setupWindow);
@@ -444,6 +450,53 @@ void appAdapter.whenReady().then(async () => {
     dashboard?.focus();
   });
 
+  const backupService = new BackupService({
+    fs,
+    random: createRandomSource(),
+    clock,
+    logger,
+    paths,
+    audit: auditHook,
+    kdf: createArgon2idKdf(),
+    getAppVersion: () => appAdapter.getVersion(),
+    getAutoKey: () => {
+      try {
+        return keyCache.getStoreKey(STORE_KEY_LABELS.backup);
+      } catch {
+        throw new AppError('LOCK_APP_LOCKED');
+      }
+    },
+    getAccounts: () => holder.accounts.list(),
+    getGroups: () => holder.groups.list(),
+    getConfig: () => holder.config.get(),
+    getAuditRecords: () => auditLog.readAll(),
+    notifyBackupFailed: () => {
+      void notifications.notify('backupFailed', 'Backup failed', 'The automatic backup could not be created.');
+    },
+  });
+  backupScheduler = new AutoBackupScheduler({
+    service: backupService,
+    isUnlocked: () => lockState.isUnlocked(),
+    getConfig: () => holder.config.get(),
+    logger,
+    audit: auditHook,
+    notifyFailed: () => {
+      void notifications.notify('backupFailed', 'Backup failed', 'The automatic backup could not be created.');
+    },
+  });
+  const restoreService = new RestoreService({
+    backup: backupService,
+    fs,
+    clock,
+    logger,
+    paths,
+    random: createRandomSource(),
+    audit: auditHook,
+    accounts: () => holder.accounts,
+    groups: () => holder.groups,
+    config: () => holder.config,
+    registry,
+  });
   const healthService = new HealthService({
     windowFactory,
     sessionPort: createSessionAdapter(),
@@ -599,6 +652,8 @@ void appAdapter.whenReady().then(async () => {
     lock,
     health: healthService,
     auditLog,
+    backup: backupService,
+    restore: restoreService,
     workspaces: workspaceService,
     templates: templateService,
     openMany: (ids) =>
@@ -655,7 +710,10 @@ void appAdapter.whenReady().then(async () => {
     },
   });
   autoLock.start();
-  if (lockState.isUnlocked()) healthScheduler.start();
+  if (lockState.isUnlocked()) {
+    healthScheduler.start();
+    backupScheduler.start();
+  }
 
   if (configuredAtBoot) {
     showLockWindow();

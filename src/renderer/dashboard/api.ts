@@ -1,5 +1,5 @@
 import type { ErrorCode } from '../../shared/errorCodes.js';
-import type { Account, AccountPatch, AuditListResult, BulkOpenResult, Config, Group, IpcResult, Template, Workspace, WorkspaceOpenResult } from '../../shared/types.js';
+import type { Account, AccountPatch, AuditListResult, BackupInfo, BackupRestoreResult, BackupVerifyResult, BulkOpenResult, Config, Group, IpcResult, Template, Workspace, WorkspaceOpenResult } from '../../shared/types.js';
 
 /** Typed error thrown by the renderer API wrapper on `ok: false`. */
 export class ApiError extends Error {
@@ -72,6 +72,16 @@ export const api = {
       unwrap(window.api.templates.add(input)),
     remove: (id: string): Promise<null> => unwrap(window.api.templates.remove(id)),
     apply: (id: string): Promise<BulkOpenResult> => unwrap(window.api.templates.apply(id)),
+  },
+  backup: {
+    list: (): Promise<BackupInfo[]> => unwrap(window.api.backup.list()),
+    create: (input: { kind: 'auto' | 'manual'; password?: string }): Promise<BackupInfo> =>
+      unwrap(window.api.backup.create(input)),
+    verify: (input: { filename: string; password?: string }): Promise<BackupVerifyResult> =>
+      unwrap(window.api.backup.verify(input)),
+    restore: (input: { filename: string; mode: 'merge' | 'replace'; password?: string }): Promise<BackupRestoreResult> =>
+      unwrap(window.api.backup.restore(input)),
+    delete: (filename: string): Promise<null> => unwrap(window.api.backup.delete(filename)),
   },
   audit: {
     list: (query: { range?: 'today' | '7d' | '30d' | 'all'; types?: string[]; subjectId?: string | null; page?: number }): Promise<AuditListResult> =>

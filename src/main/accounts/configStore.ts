@@ -27,6 +27,8 @@ export interface ConfigStore {
   get(): Promise<Config>;
   set(patch: Partial<Config>): Promise<Config>;
   reset(): Promise<Config>;
+  /** Replace the full config (restore paths). */
+  save(config: Config): Promise<void>;
 }
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
@@ -93,5 +95,6 @@ export function createConfigStore(deps: ConfigStoreDeps): ConfigStore {
         const defaults = defaultConfig();
         return { next: defaults, result: defaults };
       }),
+    save: (config) => store.save(config),
   };
 }

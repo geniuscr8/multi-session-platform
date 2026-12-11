@@ -10,6 +10,9 @@ import type {
   AuditListResult,
   NotificationEvent,
   BulkOpenResult,
+  BackupInfo,
+  BackupRestoreResult,
+  BackupVerifyResult,
   SessionStatusInfo,
   Template,
   Workspace,
@@ -170,11 +173,11 @@ export interface RequestMap {
   'audit:export': StubRequest;
   'audit:verify': StubRequest;
   // backup
-  'backup:list': StubRequest;
-  'backup:create': StubRequest;
-  'backup:verify': StubRequest;
-  'backup:restore': StubRequest;
-  'backup:delete': StubRequest;
+  'backup:list': Record<string, never>;
+  'backup:create': { kind: 'auto' | 'manual'; password?: string };
+  'backup:verify': { filename: string; password?: string };
+  'backup:restore': { filename: string; mode: 'merge' | 'replace'; password?: string };
+  'backup:delete': { filename: string };
   // diagnostics
   'diagnostics:snapshot': StubRequest;
   // integrity
@@ -250,10 +253,10 @@ export interface ResponseMap {
   'audit:export': StubResponse;
   'audit:verify': StubResponse;
   // backup
-  'backup:list': StubResponse;
-  'backup:create': StubResponse;
-  'backup:verify': StubResponse;
-  'backup:restore': StubResponse;
+  'backup:list': BackupInfo[];
+  'backup:create': BackupInfo;
+  'backup:verify': BackupVerifyResult;
+  'backup:restore': BackupRestoreResult;
   'backup:delete': StubResponse;
   // diagnostics
   'diagnostics:snapshot': DiagnosticsSnapshot;
