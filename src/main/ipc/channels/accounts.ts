@@ -1,3 +1,4 @@
+import { AppError } from '../../../shared/errors.js';
 import type { AccountsStore } from '../../accounts/store.js';
 import type { Account } from '../../../shared/types.js';
 import type { AuditHook, HandleFn } from '../handler.js';
@@ -7,6 +8,7 @@ export interface AccountsChannelDeps {
   audit: AuditHook;
   openAccount: (account: Account) => string;
   removeAccount: (account: Account, removePartition: boolean) => Promise<void>;
+  copyEmail: (email: string) => Promise<void>;
 }
 
 export function registerAccountsChannels(
@@ -33,5 +35,13 @@ export function registerAccountsChannels(
   handle('accounts:open', async ({ id }) => {
     const account = await deps.accounts().get(id);
     return { windowId: deps.openAccount(account) };
+  });
+  handle('accounts:copyEmail', async ({ id }) => {
+    const account = await deps.accounts().get(id);
+    if (account.email === null) {
+      throw new AppError('ACCOUNT_EMAIL_INVALID', 'no email saved for this account');
+    }
+    await deps.copyEmail(account.email);
+    return null;
   });
 }

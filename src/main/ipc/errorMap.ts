@@ -13,6 +13,7 @@ const MESSAGES: Partial<Record<ErrorCode, string>> = {
   ACCOUNT_ID_DUPLICATE: 'An account with that ID already exists.',
   ACCOUNT_LABEL_INVALID: 'Enter a label between 1 and 80 characters.',
   ACCOUNT_URL_INVALID: 'Enter a valid http(s) URL.',
+  ACCOUNT_EMAIL_INVALID: 'Enter a valid email address.',
   ACCOUNT_NOT_FOUND: 'Account not found.',
   GROUP_ID_INVALID: 'That group ID is not valid.',
   CONFIG_VALUE_INVALID: 'That setting value is not valid.',

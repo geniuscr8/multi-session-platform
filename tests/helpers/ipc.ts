@@ -16,6 +16,8 @@ import { FakeApp, FakeKdf } from './fakes.js';
 import { KeyCache } from '../../src/main/security/keyCache.js';
 import { LockStateMachine } from '../../src/main/security/lockState.js';
 import { createLockService } from '../../src/main/security/lockService.js';
+import { EmailCopyService } from '../../src/main/features/emailCopy.js';
+import { FakeClipboard } from './fakes.js';
 import { makeStorageContext } from './storage.js';
 
 /** In-memory ipcMain capturing registered handlers. */
@@ -95,6 +97,18 @@ export function makeIpcHarness() {
     },
   });
   const openedAccountIds: string[] = [];
+  const clipboard = new FakeClipboard();
+  const scheduledClears: Array<() => void> = [];
+  const emailCopy = new EmailCopyService({
+    clipboard,
+    scheduler: {
+      setTimeout: (fn) => {
+        scheduledClears.push(fn);
+        return scheduledClears.length;
+      },
+      clearTimeout: () => undefined,
+    },
+  });
   const cleanupDeps = {
     registry,
     sessionPort,
@@ -122,6 +136,7 @@ export function makeIpcHarness() {
         removeFromStore: (id) => holder.accounts.remove(id),
       }),
     clearSession: (account) => clearSession(account, cleanupDeps),
+    copyEmail: (email) => emailCopy.copy(email),
     closeWindow: (id) => closeAccountWindow(id, cleanupDeps),
     perf,
     recovery: ctx.recovery,
@@ -130,5 +145,5 @@ export function makeIpcHarness() {
     clock: ctx.clock,
     audit,
   });
-  return { ipc, app, audit, ctx, holder, accounts: holder.accounts, groups: holder.groups, config: holder.config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState };
+  return { ipc, app, audit, ctx, holder, accounts: holder.accounts, groups: holder.groups, config: holder.config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState, clipboard, scheduledClears, emailCopy };
 }

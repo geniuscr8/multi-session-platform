@@ -16,7 +16,7 @@ function strengthScore(password: string): number {
 const STRENGTH_COLORS = ['#f16a6a', '#f59e0b', '#fbbf24', '#34d399', '#34d399'];
 
 export function SetupApp() {
-  const [password, setPassword] = useState('');
+  const [password, setPasswordValue] = useState('');
   const [confirm, setConfirm] = useState('');
   const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +67,7 @@ export function SetupApp() {
               type="password"
               autocomplete="new-password"
               value={password}
-              onInput={(event) => setPassword(event.currentTarget.value)}
+              onInput={(event) => setPasswordValue(event.currentTarget.value)}
             />
           </label>
           <div class="strength" aria-hidden="true">

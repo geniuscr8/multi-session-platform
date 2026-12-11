@@ -31,6 +31,8 @@ import { applySessionPolicy } from './windows/policies.js';
 import { createLockWindow, createSetupWindow } from './windows/screens.js';
 import { createPowerAdapter } from './platform/powerMonitor.js';
 import { createAutoLock } from './security/autoLock.js';
+import { createClipboardAdapter } from './platform/clipboard.js';
+import { EmailCopyService } from './features/emailCopy.js';
 import { WindowRegistry } from './windows/registry.js';
 import type { WindowHandle } from './platform/types.js';
 
@@ -237,6 +239,7 @@ void appAdapter.whenReady().then(async () => {
     applySessionPolicy(session, policyDeps);
   });
 
+  const emailCopy = new EmailCopyService({ clipboard: createClipboardAdapter() });
   registerIpcHandlers({
     ipc: createIpcMainAdapter(),
     app: appAdapter,
@@ -262,6 +265,7 @@ void appAdapter.whenReady().then(async () => {
         removeFromStore: (id) => holder.accounts.remove(id),
       }),
     clearSession: (account) => clearSession(account, cleanupDeps),
+    copyEmail: (email) => emailCopy.copy(email),
     closeWindow: (id) => closeAccountWindow(id, cleanupDeps),
     perf,
     recovery,

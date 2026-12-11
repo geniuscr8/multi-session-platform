@@ -1,10 +1,11 @@
-import { Eraser, ExternalLink, Trash2 } from 'lucide-preact';
+import { Copy, Eraser, ExternalLink, Trash2 } from 'lucide-preact';
 import type { Account } from '../../../shared/types.js';
 
 interface AccountCardProps {
   account: Account;
   onOpen: (account: Account) => void;
   onClear: (account: Account) => void;
+  onCopyEmail: (account: Account) => void;
   onRemove: (account: Account) => void;
 }
 
@@ -16,7 +17,7 @@ export function accountHost(account: Account): string {
   }
 }
 
-export function AccountCard({ account, onOpen, onClear, onRemove }: AccountCardProps) {
+export function AccountCard({ account, onOpen, onClear, onCopyEmail, onRemove }: AccountCardProps) {
   const initial = account.label.trim().charAt(0).toUpperCase() || '?';
   return (
     <article class="card" aria-label={account.label}>
@@ -30,6 +31,7 @@ export function AccountCard({ account, onOpen, onClear, onRemove }: AccountCardP
         <p class="muted card-host" title={account.url}>
           {accountHost(account)}
         </p>
+        {account.email !== null ? <p class="card-email">{account.email}</p> : null}
       </div>
       <div class="card-actions">
         <button
@@ -40,6 +42,15 @@ export function AccountCard({ account, onOpen, onClear, onRemove }: AccountCardP
           onClick={() => onOpen(account)}
         >
           <ExternalLink size={15} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          class="btn btn-icon"
+          title="Copy login email"
+          aria-label={`Copy email for ${account.label}`}
+          onClick={() => onCopyEmail(account)}
+        >
+          <Copy size={15} aria-hidden="true" />
         </button>
         <button
           type="button"

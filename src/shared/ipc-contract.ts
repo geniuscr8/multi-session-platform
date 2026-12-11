@@ -36,6 +36,7 @@ export const CHANNELS = {
     update: 'accounts:update',
     remove: 'accounts:remove',
     reorder: 'accounts:reorder',
+    copyEmail: 'accounts:copyEmail',
     open: 'accounts:open',
   },
   groups: {
@@ -136,6 +137,7 @@ export interface RequestMap {
   'accounts:remove': { id: string; removePartition?: boolean };
   'accounts:reorder': { ids: string[] };
   'accounts:open': { id: string };
+  'accounts:copyEmail': { id: string };
   // groups
   'groups:list': Record<string, never>;
   'groups:add': { id: string; label: string; color: string };
@@ -212,6 +214,7 @@ export interface ResponseMap {
   'accounts:remove': null;
   'accounts:reorder': null;
   'accounts:open': { windowId: string };
+  'accounts:copyEmail': StubResponse;
   // groups
   'groups:list': Group[];
   'groups:add': Group;

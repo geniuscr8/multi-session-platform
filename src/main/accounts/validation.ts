@@ -142,7 +142,7 @@ export function validateAccount(value: unknown): ValidationResult<Account> {
   }
   if (!isBool(adblockEnabled)) return { ok: false, code: 'IPC_PAYLOAD_INVALID' };
   if (!isBool(healthCheckExempt)) return { ok: false, code: 'IPC_PAYLOAD_INVALID' };
-  if (email !== null && !isValidEmail(email)) return { ok: false, code: 'IPC_PAYLOAD_INVALID' };
+  if (email !== null && !isValidEmail(email)) return { ok: false, code: 'ACCOUNT_EMAIL_INVALID' };
   if (windowState !== null) {
     const ws = validateWindowState(windowState);
     if (!ws.ok) return ws;

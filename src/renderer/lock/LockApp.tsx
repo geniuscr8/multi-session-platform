@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { ApiError, unwrap } from '../dashboard/api.js';
 
 export function LockApp() {
-  const [password, setPassword] = useState('');
+  const [password, setPasswordValue] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -21,7 +21,7 @@ export function LockApp() {
       // Main closes this window and opens the dashboard.
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not unlock the app.');
-      setPassword('');
+      setPasswordValue('');
       inputRef.current?.focus();
     } finally {
       setSubmitting(false);
@@ -44,7 +44,7 @@ export function LockApp() {
               type="password"
               autocomplete="current-password"
               value={password}
-              onInput={(event) => setPassword(event.currentTarget.value)}
+              onInput={(event) => setPasswordValue(event.currentTarget.value)}
             />
           </label>
           {error !== null ? (

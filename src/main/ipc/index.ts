@@ -36,6 +36,7 @@ export interface IpcDependencies {
   registry: WindowRegistry;
   openAccount: (account: Account) => string;
   removeAccount: (account: Account, removePartition: boolean) => Promise<void>;
+  copyEmail: (email: string) => Promise<void>;
   clearSession: (account: Account) => Promise<void>;
   closeWindow: (id: string) => Promise<void>;
   perf: Perf;
@@ -56,6 +57,7 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
     audit: deps.audit,
     openAccount: deps.openAccount,
     removeAccount: deps.removeAccount,
+    copyEmail: deps.copyEmail,
   });
   registerGroupsChannels(handle, { groups: deps.groups });
   registerSettingsChannels(handle, { config: deps.config, audit: deps.audit });

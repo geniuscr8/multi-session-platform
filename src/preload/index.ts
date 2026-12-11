@@ -26,6 +26,7 @@ const api: Api = {
     add: (input) => invoke(CHANNELS.accounts.add, input),
     update: (id, patch) => invoke(CHANNELS.accounts.update, { id, patch }),
     open: (id) => invoke(CHANNELS.accounts.open, { id }),
+    copyEmail: (id) => invoke(CHANNELS.accounts.copyEmail, { id }),
     remove: (id, removePartition) => invoke(CHANNELS.accounts.remove, { id, ...(removePartition !== undefined ? { removePartition } : {}) }),
     reorder: (ids) => invoke(CHANNELS.accounts.reorder, { ids }),
   },

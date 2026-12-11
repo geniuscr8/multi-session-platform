@@ -90,6 +90,15 @@ export function App() {
     }
   }
 
+  async function handleCopyEmail(account: Account): Promise<void> {
+    try {
+      await api.accounts.copyEmail(account.id);
+      showToast('info', 'Email copied. It will clear from the clipboard automatically.');
+    } catch (error) {
+      showToast('error', error instanceof ApiError ? error.message : 'Could not copy email.');
+    }
+  }
+
   async function handleOpen(account: Account): Promise<void> {
     try {
       await api.accounts.open(account.id);
@@ -119,6 +128,7 @@ export function App() {
               account={account}
               onOpen={(a) => void handleOpen(a)}
               onClear={(a) => void handleClear(a)}
+              onCopyEmail={(a) => void handleCopyEmail(a)}
               onRemove={requestRemove}
             />
           ))}
