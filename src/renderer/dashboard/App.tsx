@@ -1,15 +1,34 @@
 import { useEffect, useState } from 'preact/hooks';
+import { Settings2 } from 'lucide-preact';
 import { ApiError, api } from './api.js';
-import { AccountCard } from './components/AccountCard.js';
+import { AccountGrid } from './components/AccountGrid.js';
+import type { AccountCardHandlers } from './components/AccountCard.js';
 import { AccountSettingsModal } from './components/AccountSettingsModal.js';
 import { AddAccountModal, type AddAccountValues } from './components/AddAccountModal.js';
 import { ConfirmDialog } from './components/ConfirmDialog.js';
 import { DashboardSummary } from './components/DashboardSummary.js';
 import { EmptyState } from './components/EmptyState.js';
 import { Header } from './components/Header.js';
+import { SearchBar } from './components/SearchBar.js';
+import { Sidebar } from './components/Sidebar.js';
 import { Toast } from './components/Toast.js';
-import { accountCount, accounts, addModalOpen, groups, openSessionCount, showToast } from './state.js';
-import type { Account, AccountPatch } from '../../shared/types.js';
+import { Settings } from './pages/Settings.js';
+import { navigate, route } from './router.js';
+import { applyVisibleReorder } from './dashboardData.js';
+import {
+  accountCount,
+  accounts,
+  addModalOpen,
+  config,
+  groupFilter,
+  groups,
+  openSessionCount,
+  searchQuery,
+  showToast,
+  visibleAccounts,
+} from './state.js';
+import { applyTheme } from '../shared/theme.js';
+import type { Account, AccountPatch, Config } from '../../shared/types.js';
 
 export function App() {
   const [pendingRemove, setPendingRemove] = useState<Account | null>(null);
@@ -37,6 +56,13 @@ export function App() {
       .listOpen()
       .then((ids) => {
         openSessionCount.value = ids.length;
+      })
+      .catch(() => undefined);
+    api.settings
+      .get()
+      .then((loaded) => {
+        config.value = loaded;
+        applyTheme(loaded);
       })
       .catch(() => undefined);
 
@@ -92,6 +118,15 @@ export function App() {
     }
   }
 
+  async function handleCopyEmail(account: Account): Promise<void> {
+    try {
+      await api.accounts.copyEmail(account.id);
+      showToast('info', 'Email copied. It will clear from the clipboard automatically.');
+    } catch (error) {
+      showToast('error', error instanceof ApiError ? error.message : 'Could not copy email.');
+    }
+  }
+
   async function handleOpenExternal(account: Account): Promise<void> {
     try {
       await api.accounts.openExternal(account.id);
@@ -101,19 +136,37 @@ export function App() {
     }
   }
 
+  async function handleTogglePin(account: Account): Promise<void> {
+    const updated = await api.accounts.update(account.id, { pinned: !account.pinned });
+    accounts.value = accounts.value.map((a) => (a.id === account.id ? updated : a));
+  }
+
+  async function persistOrder(ids: string[]): Promise<void> {
+    await api.accounts.reorder(ids);
+    const order = new Map(ids.map((id, i) => [id, i]));
+    accounts.value = accounts.value.map((a) => ({ ...a, sortOrder: order.get(a.id) ?? a.sortOrder }));
+  }
+
+  function allSortedIds(): string[] {
+    return [...accounts.value].sort((a, b) => a.sortOrder - b.sortOrder).map((a) => a.id);
+  }
+
+  async function handleMove(account: Account, direction: 'up' | 'down'): Promise<void> {
+    const visibleIds = visibleAccounts.value.map((a) => a.id);
+    const index = visibleIds.indexOf(account.id);
+    const swapWith = direction === 'up' ? index - 1 : index + 1;
+    if (index < 0 || swapWith < 0 || swapWith >= visibleIds.length) return;
+    const reordered = [...visibleIds];
+    const tmp = reordered[index] as string;
+    reordered[index] = reordered[swapWith] as string;
+    reordered[swapWith] = tmp;
+    await persistOrder(applyVisibleReorder(allSortedIds(), reordered));
+  }
+
   async function handleSaveSettings(id: string, patch: AccountPatch): Promise<void> {
     const updated = await api.accounts.update(id, patch);
     accounts.value = accounts.value.map((a) => (a.id === id ? updated : a));
     showToast('info', 'Account settings saved.');
-  }
-
-  async function handleCopyEmail(account: Account): Promise<void> {
-    try {
-      await api.accounts.copyEmail(account.id);
-      showToast('info', 'Email copied. It will clear from the clipboard automatically.');
-    } catch (error) {
-      showToast('error', error instanceof ApiError ? error.message : 'Could not copy email.');
-    }
   }
 
   async function handleOpen(account: Account): Promise<void> {
@@ -125,33 +178,113 @@ export function App() {
     }
   }
 
+  async function handleSettingsSave(patch: Partial<Config>): Promise<void> {
+    const updated = await api.settings.set(patch);
+    config.value = updated;
+    applyTheme(updated);
+  }
+
+  async function reloadGroups(): Promise<void> {
+    groups.value = await api.groups.list();
+  }
+
+  async function handleAddGroup(input: { id: string; label: string; color: string }): Promise<void> {
+    await api.groups.add(input);
+    await reloadGroups();
+  }
+
+  async function handleRenameGroup(id: string, label: string): Promise<void> {
+    if (label === '') return;
+    await api.groups.update(id, { label });
+    await reloadGroups();
+  }
+
+  async function handleRecolorGroup(id: string, color: string): Promise<void> {
+    await api.groups.update(id, { color });
+    await reloadGroups();
+  }
+
+  async function handleDeleteGroup(id: string): Promise<void> {
+    if (!window.confirm('Delete this group? Its accounts move to Ungrouped.')) return;
+    for (const account of accounts.value.filter((a) => a.group === id)) {
+      await api.accounts.update(account.id, { group: null });
+    }
+    accounts.value = accounts.value.map((a) => (a.group === id ? { ...a, group: null } : a));
+    await api.groups.remove(id);
+    await reloadGroups();
+    if (groupFilter.value === id) groupFilter.value = null;
+    showToast('info', 'Group deleted. Accounts moved to Ungrouped.');
+  }
+
+  const cardHandlers: AccountCardHandlers = {
+    onOpen: (a) => void handleOpen(a),
+    onClear: (a) => void handleClear(a),
+    onCopyEmail: (a) => void handleCopyEmail(a),
+    onSettings: (a) => setSettingsAccount(accounts.value.find((x) => x.id === a.id) ?? a),
+    onOpenExternal: (a) => void handleOpenExternal(a),
+    onTogglePin: (a) => void handleTogglePin(a),
+    onMove: (a, dir) => void handleMove(a, dir),
+    onRemove: requestRemove,
+  };
+
+  const counts = new Map<string, number>();
+  for (const account of accounts.value) {
+    if (account.group !== null) counts.set(account.group, (counts.get(account.group) ?? 0) + 1);
+  }
+
   return (
     <div class="app">
       <Header count={accountCount.value} onAdd={() => (addModalOpen.value = true)} />
-      {accounts.value.length > 0 ? (
-        <DashboardSummary
-          accounts={accounts.value}
-          groups={groups.value}
-          openSessions={openSessionCount.value}
-        />
-      ) : null}
-      {accounts.value.length === 0 ? (
-        <EmptyState onAdd={() => (addModalOpen.value = true)} />
+      <button
+        type="button"
+        class="btn btn-ghost header-settings-btn"
+        onClick={() => navigate('settings')}
+      >
+        <Settings2 size={15} aria-hidden="true" /> Settings
+      </button>
+      {route.value === 'settings' && config.value !== null ? (
+        <Settings config={config.value} onSave={handleSettingsSave} onBack={() => navigate('dashboard')} />
       ) : (
-        <main class="grid">
-          {accounts.value.map((account) => (
-            <AccountCard
-              key={account.id}
-              account={account}
-              onOpen={(a) => void handleOpen(a)}
-              onClear={(a) => void handleClear(a)}
-              onCopyEmail={(a) => void handleCopyEmail(a)}
-              onSettings={(a) => setSettingsAccount(accounts.value.find((x) => x.id === a.id) ?? a)}
-              onOpenExternal={(a) => void handleOpenExternal(a)}
-              onRemove={requestRemove}
-            />
-          ))}
-        </main>
+        <div class="layout">
+          <Sidebar
+            groups={groups.value}
+            counts={counts}
+            totalCount={accounts.value.length}
+            pinnedCount={accounts.value.filter((a) => a.pinned).length}
+            selected={groupFilter.value}
+            collapsed={config.value?.sidebarCollapsed ?? false}
+            onSelect={(filter) => (groupFilter.value = filter)}
+            onToggleCollapsed={() => void handleSettingsSave({ sidebarCollapsed: !(config.value?.sidebarCollapsed ?? false) })}
+            onAddGroup={handleAddGroup}
+            onRenameGroup={handleRenameGroup}
+            onRecolorGroup={handleRecolorGroup}
+            onDeleteGroup={handleDeleteGroup}
+          />
+          <div class="content">
+            <SearchBar onQuery={(q) => (searchQuery.value = q)} />
+            {accounts.value.length > 0 ? (
+              <DashboardSummary
+                accounts={accounts.value}
+                groups={groups.value}
+                openSessions={openSessionCount.value}
+              />
+            ) : null}
+            {accounts.value.length === 0 ? (
+              <EmptyState onAdd={() => (addModalOpen.value = true)} />
+            ) : visibleAccounts.value.length === 0 ? (
+              <p class="muted empty-filter">No accounts match the current filter.</p>
+            ) : (
+              <AccountGrid
+                visible={visibleAccounts.value}
+                allOrderedIds={allSortedIds()}
+                viewMode={config.value?.viewMode ?? 'grid'}
+                faviconsEnabled={config.value?.faviconsEnabled ?? true}
+                handlers={cardHandlers}
+                onReorder={(ids) => void persistOrder(ids)}
+              />
+            )}
+          </div>
+        </div>
       )}
       <AddAccountModal
         open={addModalOpen.value}

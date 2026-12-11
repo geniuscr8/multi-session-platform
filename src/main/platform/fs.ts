@@ -28,6 +28,10 @@ export function createFileSystemAdapter(): FileSystemPort {
       await fsp.rm(path, { recursive: true, force: true });
     },
     readdir: async (path) => fsp.readdir(path),
+    stat: async (path) => {
+      const info = await fsp.stat(path);
+      return { size: info.size, mtimeMs: info.mtimeMs };
+    },
     syncFile: async (path) => {
       const handle = await fsp.open(path, 'r+');
       try {

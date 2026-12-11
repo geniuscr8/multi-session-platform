@@ -278,6 +278,15 @@ export class FakeFileSystem implements FileSystemPort {
   syncFile(_path: string): Promise<void> {
     return Promise.resolve();
   }
+  stat(path: string): Promise<{ size: number; mtimeMs: number }> {
+    const data = this.bytes.get(path) ?? this.files.get(path);
+    if (data === undefined) return Promise.reject(new Error(`ENOENT ${path}`));
+    const size =
+      data instanceof Uint8Array ? data.length : new TextEncoder().encode(data).length;
+    return Promise.resolve({ size, mtimeMs: this.clockNow });
+  }
+  /** Mutable clock for stat() in tests (defaults to a fixed epoch). */
+  clockNow = 1_700_000_000_000;
   /** Deterministic fill for tests that need unique temp names. */
   nextCounter(): number {
     this.counter += 1;

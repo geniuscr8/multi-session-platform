@@ -7,6 +7,67 @@ export interface Segment {
   color: string;
 }
 
+export type GroupFilter = string | null; // null=all, 'pinned', or a group id
+
+export interface AccountFilterOptions {
+  groupFilter: GroupFilter;
+  query: string;
+}
+
+export function accountHostOf(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+}
+
+/** Filter + order accounts for display: pinned first, then sortOrder. */
+export function filterAccounts(accounts: Account[], options: AccountFilterOptions): Account[] {
+  const query = options.query.trim().toLowerCase();
+  const matches = accounts.filter((account) => {
+    if (options.groupFilter === 'pinned' && !account.pinned) return false;
+    if (
+      options.groupFilter !== null &&
+      options.groupFilter !== 'pinned' &&
+      account.group !== options.groupFilter
+    ) {
+      return false;
+    }
+    if (query === '') return true;
+    const haystack = [
+      account.label,
+      accountHostOf(account.url),
+      account.url,
+      ...account.tags,
+      account.notes ?? '',
+    ]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(query);
+  });
+  return matches.sort((a, b) => {
+    if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+    return a.sortOrder - b.sortOrder;
+  });
+}
+
+/**
+ * Apply a reorder of the visible subset to the full order: visible items
+ * keep the positions they occupied, in their new sequence; hidden items
+ * keep their relative order (plan Phase 10 edge case).
+ */
+export function applyVisibleReorder(allIds: string[], visibleReordered: string[]): string[] {
+  const visibleSet = new Set(visibleReordered);
+  let cursor = 0;
+  return allIds.map((id) => {
+    if (!visibleSet.has(id)) return id;
+    const next = visibleReordered[cursor];
+    cursor += 1;
+    return next as string;
+  });
+}
+
 const HEALTH_ORDER = ['healthy', 'expired', 'error', 'unknown'] as const;
 const HEALTH_LABELS: Record<Account['healthStatus'], string> = {
   healthy: 'Healthy',

@@ -1,0 +1,108 @@
+import { ArrowLeft } from 'lucide-preact';
+import type { Config } from '../../../shared/types.js';
+
+interface SettingsProps {
+  config: Config;
+  onSave: (patch: Partial<Config>) => Promise<void>;
+  onBack: () => void;
+}
+
+const ACCENT_PRESETS = ['#6c8cff', '#a855f7', '#34d399', '#f59e0b', '#f16a6a', '#38bdf8'];
+
+export function Settings({ config, onSave, onBack }: SettingsProps) {
+  const save = (patch: Partial<Config>): void => {
+    void onSave(patch);
+  };
+
+  return (
+    <main class="settings-page">
+      <button type="button" class="btn btn-ghost" onClick={onBack}>
+        <ArrowLeft size={15} aria-hidden="true" /> Back to accounts
+      </button>
+      <h1 class="settings-title">Settings</h1>
+
+      <section class="panel settings-section">
+        <h2 class="panel-title">Appearance</h2>
+        <label class="field">
+          <span>Theme</span>
+          <select value={config.theme} onChange={(e) => save({ theme: e.currentTarget.value as Config['theme'] })}>
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+            <option value="high-contrast">High contrast</option>
+            <option value="system">System</option>
+          </select>
+        </label>
+        <div class="field">
+          <span>Accent color</span>
+          <div class="swatches">
+            {ACCENT_PRESETS.map((color) => (
+              <button
+                key={color}
+                type="button"
+                class={config.accentColor === color ? 'swatch active' : 'swatch'}
+                style={{ background: color }}
+                aria-label={`Accent ${color}`}
+                onClick={() => save({ accentColor: color })}
+              />
+            ))}
+            <input
+              type="color"
+              aria-label="Custom accent color"
+              value={config.accentColor}
+              onChange={(e) => save({ accentColor: e.currentTarget.value })}
+            />
+          </div>
+        </div>
+        <label class="field">
+          <span>Font size</span>
+          <select value={config.fontSize} onChange={(e) => save({ fontSize: e.currentTarget.value as Config['fontSize'] })}>
+            <option value="sm">Small</option>
+            <option value="md">Medium</option>
+            <option value="lg">Large</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Default view</span>
+          <select value={config.viewMode} onChange={(e) => save({ viewMode: e.currentTarget.value as Config['viewMode'] })}>
+            <option value="grid">Grid</option>
+            <option value="list">List</option>
+          </select>
+        </label>
+      </section>
+
+      <section class="panel settings-section">
+        <h2 class="panel-title">Behavior</h2>
+        <label class="check">
+          <input
+            type="checkbox"
+            checked={config.reducedMotion}
+            onChange={(e) => save({ reducedMotion: e.currentTarget.checked })}
+          />
+          <span>Reduce motion (disables transitions and animations)</span>
+        </label>
+        <label class="check is-disabled">
+          <input type="checkbox" checked={config.closeToTray} disabled />
+          <span>Close to tray — arrives with the tray in Phase 14</span>
+        </label>
+        <label class="check">
+          <input
+            type="checkbox"
+            checked={config.sidebarCollapsed}
+            onChange={(e) => save({ sidebarCollapsed: e.currentTarget.checked })}
+          />
+          <span>Collapse sidebar</span>
+        </label>
+        <label class="check">
+          <input
+            type="checkbox"
+            checked={config.faviconsEnabled}
+            onChange={(e) => save({ faviconsEnabled: e.currentTarget.checked })}
+          />
+          <span>
+            Website icons (favicons) — fetched from each site you open, stored under random names
+          </span>
+        </label>
+      </section>
+    </main>
+  );
+}

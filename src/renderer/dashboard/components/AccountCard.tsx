@@ -1,14 +1,22 @@
-import { Copy, Eraser, ExternalLink, Globe, Settings2, Trash2 } from 'lucide-preact';
+import { useState } from 'preact/hooks';
+import { ChevronDown, ChevronUp, Copy, Eraser, ExternalLink, Globe, MoreHorizontal, Pin, Settings2, Trash2 } from 'lucide-preact';
 import type { Account } from '../../../shared/types.js';
 
-interface AccountCardProps {
-  account: Account;
+export interface AccountCardHandlers {
   onOpen: (account: Account) => void;
   onClear: (account: Account) => void;
   onCopyEmail: (account: Account) => void;
   onSettings: (account: Account) => void;
   onOpenExternal: (account: Account) => void;
+  onTogglePin: (account: Account) => void;
+  onMove: (account: Account, direction: 'up' | 'down') => void;
   onRemove: (account: Account) => void;
+}
+
+interface AccountCardProps {
+  account: Account;
+  faviconsEnabled: boolean;
+  handlers: AccountCardHandlers;
 }
 
 export function accountHost(account: Account): string {
@@ -19,13 +27,35 @@ export function accountHost(account: Account): string {
   }
 }
 
-export function AccountCard({ account, onOpen, onClear, onCopyEmail, onSettings, onOpenExternal, onRemove }: AccountCardProps) {
+export function AccountCard({ account, faviconsEnabled, handlers }: AccountCardProps) {
+  const [faviconFailed, setFaviconFailed] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const initial = account.label.trim().charAt(0).toUpperCase() || '?';
+
+  const close = (fn: (a: Account) => void): (() => void) => () => {
+    setMenuOpen(false);
+    fn(account);
+  };
+
   return (
     <article class="card" aria-label={account.label}>
-      <div class="avatar" aria-hidden="true">
-        {initial}
-      </div>
+      {account.pinned ? (
+        <span class="pin-badge" title="Pinned" aria-label="Pinned">
+          <Pin size={12} aria-hidden="true" />
+        </span>
+      ) : null}
+      {faviconsEnabled && !faviconFailed ? (
+        <img
+          class="favicon"
+          src={`app://favicons/${account.partitionKey}`}
+          alt=""
+          onError={() => setFaviconFailed(true)}
+        />
+      ) : (
+        <div class="avatar" aria-hidden="true">
+          {initial}
+        </div>
+      )}
       <div class="card-body">
         <h2 class="card-title" title={account.label}>
           {account.label}
@@ -34,6 +64,16 @@ export function AccountCard({ account, onOpen, onClear, onCopyEmail, onSettings,
           {accountHost(account)}
         </p>
         {account.email !== null ? <p class="card-email">{account.email}</p> : null}
+        {account.tags.length > 0 ? (
+          <div class="tag-row">
+            {account.tags.slice(0, 3).map((tag) => (
+              <span class="tag-chip" key={tag}>
+                {tag}
+              </span>
+            ))}
+            {account.tags.length > 3 ? <span class="tag-chip">+{account.tags.length - 3}</span> : null}
+          </div>
+        ) : null}
       </div>
       <div class="card-actions">
         <button
@@ -41,55 +81,56 @@ export function AccountCard({ account, onOpen, onClear, onCopyEmail, onSettings,
           class="btn btn-icon"
           title="Open session"
           aria-label={`Open ${account.label}`}
-          onClick={() => onOpen(account)}
+          onClick={() => handlers.onOpen(account)}
         >
           <ExternalLink size={15} aria-hidden="true" />
         </button>
-        <button
-          type="button"
-          class="btn btn-icon"
-          title="Open in system browser (session not kept by the app)"
-          aria-label={`Open ${account.label} in system browser`}
-          onClick={() => onOpenExternal(account)}
-        >
-          <Globe size={15} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          class="btn btn-icon"
-          title="Account settings"
-          aria-label={`Settings for ${account.label}`}
-          onClick={() => onSettings(account)}
-        >
-          <Settings2 size={15} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          class="btn btn-icon"
-          title="Copy login email"
-          aria-label={`Copy email for ${account.label}`}
-          onClick={() => onCopyEmail(account)}
-        >
-          <Copy size={15} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          class="btn btn-icon"
-          title="Clear saved session"
-          aria-label={`Clear session for ${account.label}`}
-          onClick={() => onClear(account)}
-        >
-          <Eraser size={15} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          class="btn btn-icon btn-danger"
-          title="Remove account"
-          aria-label={`Remove ${account.label}`}
-          onClick={() => onRemove(account)}
-        >
-          <Trash2 size={15} aria-hidden="true" />
-        </button>
+        <span class="menu-wrap">
+          <button
+            type="button"
+            class="btn btn-icon"
+            title="More actions"
+            aria-label={`More actions for ${account.label}`}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            <MoreHorizontal size={15} aria-hidden="true" />
+          </button>
+          {menuOpen ? (
+            <div class="card-menu" role="menu">
+              <button type="button" role="menuitem" onClick={close((a) => handlers.onTogglePin(a))}>
+                <Pin size={14} aria-hidden="true" /> {account.pinned ? 'Unpin' : 'Pin'}
+              </button>
+              <button type="button" role="menuitem" onClick={close((a) => handlers.onMove(a, 'up'))}>
+                <ChevronUp size={14} aria-hidden="true" /> Move up
+              </button>
+              <button type="button" role="menuitem" onClick={close((a) => handlers.onMove(a, 'down'))}>
+                <ChevronDown size={14} aria-hidden="true" /> Move down
+              </button>
+              <button type="button" role="menuitem" onClick={close((a) => handlers.onSettings(a))}>
+                <Settings2 size={14} aria-hidden="true" /> Settings
+              </button>
+              <button type="button" role="menuitem" onClick={close((a) => handlers.onOpenExternal(a))}>
+                <Globe size={14} aria-hidden="true" /> Open in system browser
+              </button>
+              <button type="button" role="menuitem" onClick={close((a) => handlers.onCopyEmail(a))}>
+                <Copy size={14} aria-hidden="true" /> Copy email
+              </button>
+              <button type="button" role="menuitem" onClick={close((a) => handlers.onClear(a))}>
+                <Eraser size={14} aria-hidden="true" /> Clear session
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                class="menu-danger"
+                onClick={close((a) => handlers.onRemove(a))}
+              >
+                <Trash2 size={14} aria-hidden="true" /> Remove account
+              </button>
+            </div>
+          ) : null}
+        </span>
       </div>
     </article>
   );

@@ -17,6 +17,8 @@ export interface AccountWindowDeps {
   shell: ShellPort;
   config: Config;
   onOpened?: (accountId: string) => void;
+  /** Fires only when a new window is created (not on focus). */
+  onNewWindow?: (account: Account) => void;
 }
 
 export function openAccountWindow(account: Account, deps: AccountWindowDeps): string {
@@ -65,5 +67,6 @@ export function openAccountWindow(account: Account, deps: AccountWindowDeps): st
     deps.logger.error('account.window', 'load failed', { code: 'SESSION_WINDOW_FAILED' });
   });
   deps.onOpened?.(account.id);
+  deps.onNewWindow?.(account);
   return account.id;
 }

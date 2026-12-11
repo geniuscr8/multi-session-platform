@@ -131,6 +131,7 @@ export interface FileSystemPort {
   remove(path: string): Promise<void>;
   removeRecursive(path: string): Promise<void>;
   readdir(path: string): Promise<string[]>;
+  stat(path: string): Promise<{ size: number; mtimeMs: number }>;
   /** Flush file contents to disk where the platform supports it. */
   syncFile(path: string): Promise<void>;
 }

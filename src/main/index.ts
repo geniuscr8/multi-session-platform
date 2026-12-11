@@ -31,6 +31,8 @@ import { applySessionPolicy } from './windows/policies.js';
 import { createLockWindow, createSetupWindow } from './windows/screens.js';
 import { createPowerAdapter } from './platform/powerMonitor.js';
 import { createAutoLock } from './security/autoLock.js';
+import { registerPrivilegedSchemes, createFaviconProtocol } from './platform/protocol.js';
+import { FaviconService } from './features/favicon.js';
 import { createClipboardAdapter } from './platform/clipboard.js';
 import { EmailCopyService } from './features/emailCopy.js';
 import { WindowRegistry } from './windows/registry.js';
@@ -41,6 +43,7 @@ import type { WindowHandle } from './platform/types.js';
  */
 const appAdapter = createAppAdapter();
 const windowFactory = createWindowFactory();
+registerPrivilegedSchemes();
 
 let dashboard: WindowHandle | null = null;
 let setupWindow: WindowHandle | null = null;
@@ -168,6 +171,14 @@ void appAdapter.whenReady().then(async () => {
   };
   const holder = new StoreSetHolder(createStoreSet(storeSetDeps, null));
   let config = configuredAtBoot ? defaultConfig() : await holder.config.get();
+  createFaviconProtocol(paths.faviconsDir, fs);
+  const faviconService = new FaviconService({
+    fs,
+    clock,
+    logger,
+    paths,
+    getConfig: () => holder.config.get(),
+  });
   const lock = createLockService({
     fs,
     random: createRandomSource(),
@@ -257,6 +268,9 @@ void appAdapter.whenReady().then(async () => {
         config,
         onOpened: (id) => {
           void holder.accounts.update(id, { lastOpenedAt: clock.nowIso() });
+        },
+        onNewWindow: (account) => {
+          void faviconService.fetchForAccount(account);
         },
       }),
     removeAccount: (account, removePartition) =>
