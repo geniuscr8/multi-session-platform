@@ -20,5 +20,6 @@ export function adaptElectronSession(raw: Electron.Session): SessionLike {
 export function createSessionAdapter(): SessionPort {
   return {
     fromPartition: (partition) => adaptElectronSession(electronSession.fromPartition(partition)),
+    rawFromPartition: (partition) => electronSession.fromPartition(partition),
   };
 }

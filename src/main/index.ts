@@ -41,6 +41,8 @@ import { NotificationService } from './system/notifications.js';
 import { HealthService, HealthScheduler } from './sessions/health.js';
 import { WorkspaceService } from './features/workspaces.js';
 import { TemplateService, bulkOpenAccounts } from './features/templates.js';
+import { AdblockService } from './features/adblock.js';
+import { createElectronBlockerEngine } from './platform/adblock.js';
 import { wipeAllData } from './system/wipe.js';
 import { isDevToolsShortcut } from './system/hardening.js';
 import { startCrashReporter } from './platform/shell.js';
@@ -201,6 +203,15 @@ void appAdapter.whenReady().then(async () => {
   const holder = new StoreSetHolder(createStoreSet(storeSetDeps, null));
   let config = configuredAtBoot ? defaultConfig() : await holder.config.get();
   createFaviconProtocol(paths.faviconsDir, fs);
+  const adblockService = new AdblockService({
+    fs,
+    clock,
+    logger,
+    paths,
+    getConfig: () => holder.config.get(),
+    getSession: (partition) => createSessionAdapter().rawFromPartition(partition),
+    createEngine: createElectronBlockerEngine,
+  });
   const faviconService = new FaviconService({
     fs,
     clock,
@@ -405,6 +416,7 @@ void appAdapter.whenReady().then(async () => {
             },
             onNewWindow: (account) => {
               void faviconService.fetchForAccount(account);
+          void adblockService.applyToAccount(account);
             },
             windowStateTracker,
             screen: screenAdapter,
@@ -476,6 +488,7 @@ void appAdapter.whenReady().then(async () => {
         },
         onNewWindow: (newAccount) => {
           void faviconService.fetchForAccount(newAccount);
+          void adblockService.applyToAccount(newAccount);
         },
         windowStateTracker,
         screen: screenAdapter,
@@ -499,6 +512,7 @@ void appAdapter.whenReady().then(async () => {
         },
         onNewWindow: (newAccount) => {
           void faviconService.fetchForAccount(newAccount);
+          void adblockService.applyToAccount(newAccount);
         },
         windowStateTracker,
         screen: screenAdapter,
@@ -562,6 +576,7 @@ void appAdapter.whenReady().then(async () => {
         },
         onNewWindow: (account) => {
           void faviconService.fetchForAccount(account);
+          void adblockService.applyToAccount(account);
         },
         windowStateTracker,
         screen: screenAdapter,
@@ -601,6 +616,7 @@ void appAdapter.whenReady().then(async () => {
             },
             onNewWindow: (newAccount) => {
               void faviconService.fetchForAccount(newAccount);
+          void adblockService.applyToAccount(newAccount);
             },
             windowStateTracker,
             screen: screenAdapter,

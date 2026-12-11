@@ -177,6 +177,14 @@ export function Settings({ config, onSave, onBack, onWipeAll, onOpenCrashesFolde
         <label class="check">
           <input
             type="checkbox"
+            checked={config.adblockGlobalEnabled}
+            onChange={(e) => save({ adblockGlobalEnabled: e.currentTarget.checked })}
+          />
+          <span>Ad and tracker blocking (applies only to accounts that opt in; downloads filter lists when first used)</span>
+        </label>
+        <label class="check">
+          <input
+            type="checkbox"
             checked={config.faviconsEnabled}
             onChange={(e) => save({ faviconsEnabled: e.currentTarget.checked })}
           />

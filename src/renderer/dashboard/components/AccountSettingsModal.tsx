@@ -28,6 +28,7 @@ export function AccountSettingsModal({ account, groups, onClose, onSave }: Accou
   const [notes, setNotes] = useState('');
   const [email, setEmail] = useState('');
   const [uaChoice, setUaChoice] = useState<UaChoice>('default');
+  const [adblockEnabled, setAdblockEnabled] = useState(false);
   const [customUa, setCustomUa] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -42,6 +43,7 @@ export function AccountSettingsModal({ account, groups, onClose, onSave }: Accou
     setTagsText(account.tags.join(', '));
     setNotes(account.notes ?? '');
     setEmail(account.email ?? '');
+    setAdblockEnabled(account.adblockEnabled);
     setError(null);
     // Classify the stored UA: null -> default, preset match -> preset, else custom.
     if (account.userAgent === null) {
@@ -114,6 +116,7 @@ export function AccountSettingsModal({ account, groups, onClose, onSave }: Accou
       notes: notes === '' ? null : notes,
       email: email.trim() === '' ? null : email.trim(),
       userAgent,
+      adblockEnabled,
     };
 
     setSubmitting(true);
@@ -212,6 +215,14 @@ export function AccountSettingsModal({ account, groups, onClose, onSave }: Accou
               ))}
               <option value="custom">Custom…</option>
             </select>
+          </label>
+          <label class="check">
+            <input
+              type="checkbox"
+              checked={adblockEnabled}
+              onChange={(e) => setAdblockEnabled(e.currentTarget.checked)}
+            />
+            <span>Block ads and trackers in this account's windows (needs the global toggle in Settings)</span>
           </label>
           {uaChoice === 'custom' ? (
             <label class="field">

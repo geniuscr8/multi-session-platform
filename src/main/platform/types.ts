@@ -109,6 +109,8 @@ export interface ShellPort {
 export interface SessionPort {
   /** Electron session for a persist: partition, as a structural view. */
   fromPartition(partition: string): SessionLike;
+  /** Raw Electron Session handle (adblock engine attachment). */
+  rawFromPartition(partition: string): unknown;
 }
 
 /** IPC registration port: production wraps Electron ipcMain.handle. */

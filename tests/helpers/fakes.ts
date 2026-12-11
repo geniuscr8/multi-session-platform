@@ -135,6 +135,9 @@ export class FakeSession implements SessionPort {
     }
     return store as unknown as SessionLike;
   }
+  rawFromPartition(partition: string): unknown {
+    return this.fromPartition(partition);
+  }
 }
 
 export class FakeContents {
