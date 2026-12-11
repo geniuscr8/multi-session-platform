@@ -11,8 +11,10 @@ resequenced to after Phase 8 — see `docs/DECISIONS.md`).
 
 ## Status
 
-Phase 1 (environment + repository) complete. No application code yet;
-scaffold arrives in Phase 2.
+Phases 1–34 are implemented (core M0–M3, Extended M4–M6, Ship packaging/
+update/maintenance config). Desktop acceptance runs — the Phase 8 M1
+isolation matrix, packaged-installer verification, and the v1.0.0 tag —
+remain pending a run on a real Windows/macOS/Linux machine.
 
 ## Development hosts
 
@@ -24,3 +26,4 @@ runners for those OSes). Node major is pinned in `.nvmrc` (D-01).
 
 - `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/QUIRKS.md`,
   `docs/DECISIONS.md`, `docs/CHANGELOG.md`
+- `docs/RELEASE.md` (packaging), `docs/MAINTENANCE.md`, `docs/SUPPORT.md`
