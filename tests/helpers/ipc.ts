@@ -20,6 +20,7 @@ import { createLockService } from '../../src/main/security/lockService.js';
 import { EmailCopyService } from '../../src/main/features/emailCopy.js';
 import { AuditLog } from '../../src/main/system/auditLog.js';
 import { WorkspaceService } from '../../src/main/features/workspaces.js';
+import { TemplateService, bulkOpenAccounts } from '../../src/main/features/templates.js';
 import { wipeAllData } from '../../src/main/system/wipe.js';
 import { STORE_KEY_LABELS } from '../../src/shared/constants.js';
 import { HealthService } from '../../src/main/sessions/health.js';
@@ -164,6 +165,16 @@ export function makeIpcHarness() {
     random: ctx.random,
     sleep: () => Promise.resolve(),
   });
+  const templates = new TemplateService({
+    store: () => holder.templates,
+    getAccount: (id) => holder.accounts.get(id),
+    openAccount: (account) => account.id,
+    registry,
+    audit: auditHook,
+    clock: ctx.clock,
+    random: ctx.random,
+    sleep: () => Promise.resolve(),
+  });
   const cleanupDeps = {
     registry,
     sessionPort,
@@ -204,6 +215,14 @@ export function makeIpcHarness() {
     audit: auditHook,
     auditLog,
     workspaces,
+    templates,
+    openMany: (ids) =>
+      bulkOpenAccounts(ids, {
+        getAccount: (id) => holder.accounts.get(id),
+        openAccount: (account) => account.id,
+        registry,
+        sleep: () => Promise.resolve(),
+      }),
     appChannels: {
       app,
       paths: ctx.paths,
@@ -214,5 +233,5 @@ export function makeIpcHarness() {
       openCrashesFolder: () => { wipeCalls.crashesOpened.push(ctx.paths.crashesDir); return Promise.resolve(); },
     },
   });
-  return { ipc, app, audit, ctx, holder, accounts: holder.accounts, groups: holder.groups, config: holder.config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState, clipboard, scheduledClears, emailCopy, externalOpened, auditLog, workspaces, hotkeyPort, hotkeyManager, hotkeyCalls, wipeCalls };
+  return { ipc, app, audit, ctx, holder, accounts: holder.accounts, groups: holder.groups, config: holder.config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState, clipboard, scheduledClears, emailCopy, externalOpened, auditLog, workspaces, templates, hotkeyPort, hotkeyManager, hotkeyCalls, wipeCalls };
 }

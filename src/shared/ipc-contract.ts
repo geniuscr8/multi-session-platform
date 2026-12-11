@@ -9,7 +9,9 @@ import type {
   LockStatusInfo,
   AuditListResult,
   NotificationEvent,
+  BulkOpenResult,
   SessionStatusInfo,
+  Template,
   Workspace,
   WorkspaceOpenResult,
 } from './types.js';
@@ -44,6 +46,7 @@ export const CHANNELS = {
     copyEmail: 'accounts:copyEmail',
     open: 'accounts:open',
     openExternal: 'accounts:openExternal',
+    openMany: 'accounts:openMany',
   },
   groups: {
     list: 'groups:list',
@@ -146,6 +149,7 @@ export interface RequestMap {
   'accounts:open': { id: string };
   'accounts:copyEmail': { id: string };
   'accounts:openExternal': { id: string };
+  'accounts:openMany': { ids: string[] };
   // groups
   'groups:list': Record<string, never>;
   'groups:add': { id: string; label: string; color: string };
@@ -178,11 +182,11 @@ export interface RequestMap {
   'integrity:cleanOrphans': StubRequest;
   'integrity:report': StubRequest;
   // templates
-  'templates:list': StubRequest;
-  'templates:add': StubRequest;
-  'templates:update': StubRequest;
-  'templates:remove': StubRequest;
-  'templates:apply': StubRequest;
+  'templates:list': Record<string, never>;
+  'templates:add': { label: string; accountIds: string[]; staggerMs?: number };
+  'templates:update': { id: string; patch: { label?: string; accountIds?: string[]; staggerMs?: number } };
+  'templates:remove': { id: string };
+  'templates:apply': { id: string };
   // workspaces
   'workspaces:list': Record<string, never>;
   'workspaces:save': { label: string };
@@ -225,6 +229,7 @@ export interface ResponseMap {
   'accounts:open': { windowId: string };
   'accounts:copyEmail': StubResponse;
   'accounts:openExternal': StubResponse;
+  'accounts:openMany': BulkOpenResult;
   // groups
   'groups:list': Group[];
   'groups:add': Group;
@@ -257,11 +262,11 @@ export interface ResponseMap {
   'integrity:cleanOrphans': StubResponse;
   'integrity:report': StubResponse;
   // templates
-  'templates:list': StubResponse;
-  'templates:add': StubResponse;
-  'templates:update': StubResponse;
+  'templates:list': Template[];
+  'templates:add': Template;
+  'templates:update': Template;
   'templates:remove': StubResponse;
-  'templates:apply': StubResponse;
+  'templates:apply': BulkOpenResult;
   // workspaces
   'workspaces:list': Workspace[];
   'workspaces:save': Workspace;

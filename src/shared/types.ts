@@ -203,6 +203,23 @@ export interface WorkspaceOpenResult {
   skipped: number;
 }
 
+/** Reusable account set (plan Phase 22). */
+export interface Template {
+  id: string;
+  label: string;
+  accountIds: string[];
+  staggerMs: number;
+  createdAt: string;
+  updatedAt: string;
+  schemaVersion: 1;
+}
+
+export interface BulkOpenResult {
+  opened: number;
+  focused: number;
+  skipped: number;
+}
+
 /** Audit log record (plan §7.9). Details are typed and allowlisted. */
 export type AuditEventType =
   | 'app.unlock'
@@ -329,6 +346,7 @@ export interface Api {
     open: (id: string) => Promise<IpcResult<{ windowId: string }>>;
     copyEmail: (id: string) => Promise<IpcResult<null>>;
     openExternal: (id: string) => Promise<IpcResult<null>>;
+    openMany: (ids: string[]) => Promise<IpcResult<BulkOpenResult>>;
     remove: (id: string, removePartition?: boolean) => Promise<IpcResult<null>>;
     reorder: (ids: string[]) => Promise<IpcResult<null>>;
   };
@@ -366,6 +384,12 @@ export interface Api {
     open: (id: string) => Promise<IpcResult<WorkspaceOpenResult>>;
     update: (id: string, patch: { label?: string; slots?: Workspace['slots'] }) => Promise<IpcResult<Workspace>>;
     remove: (id: string) => Promise<IpcResult<null>>;
+  };
+  templates: {
+    list: () => Promise<IpcResult<Template[]>>;
+    add: (input: { label: string; accountIds: string[]; staggerMs?: number }) => Promise<IpcResult<Template>>;
+    remove: (id: string) => Promise<IpcResult<null>>;
+    apply: (id: string) => Promise<IpcResult<BulkOpenResult>>;
   };
   audit: {
     list: (query: {

@@ -1,4 +1,4 @@
-import { defaultConfig, type Account, type Config, type Group, type Workspace } from '../../shared/types.js';
+import { defaultConfig, type Account, type Config, type Group, type Template, type Workspace } from '../../shared/types.js';
 import type { Api, IpcResult } from '../../shared/types.js';
 import { uniqueSlug } from '../../main/sessions/partitions.js';
 import { validateAccountList, validateConfig, validateGroupList, normalizeUrl } from '../../main/accounts/validation.js';
@@ -49,6 +49,7 @@ interface WebStore {
   groups: Group[];
   config: Config;
   workspaces: Workspace[];
+  templates: Template[];
 }
 
 function seedGroups(): Group[] {
@@ -62,7 +63,7 @@ function seedGroups(): Group[] {
 }
 
 function defaultStore(): WebStore {
-  return { accounts: [], groups: seedGroups(), config: defaultConfig(), workspaces: [] };
+  return { accounts: [], groups: seedGroups(), config: defaultConfig(), workspaces: [], templates: [] };
 }
 
 function loadStore(storage: KeyValueStorage): WebStore {
@@ -79,6 +80,7 @@ function loadStore(storage: KeyValueStorage): WebStore {
       groups: groups.ok && groups.value.length > 0 ? groups.value : seedGroups(),
       config: config.ok ? config.value : defaultConfig(),
       workspaces: workspaces.filter((w) => typeof w?.id === 'string' && Array.isArray(w?.slots)),
+      templates: (Array.isArray(parsed['templates']) ? parsed['templates'] : []) as Template[],
     };
   } catch {
     return defaultStore();
@@ -186,6 +188,7 @@ export function createWebApi(storage: KeyValueStorage = window.localStorage): Ap
       open: () => Promise.resolve(notReady()),
       copyEmail: () => Promise.resolve(notReady()),
       openExternal: () => Promise.resolve(notReady()),
+      openMany: () => Promise.resolve(notReady()),
       remove: (id) => {
         if (!store.accounts.some((a) => a.id === id)) {
           return Promise.resolve(fail('ACCOUNT_NOT_FOUND', 'Account not found.'));
@@ -279,6 +282,12 @@ export function createWebApi(storage: KeyValueStorage = window.localStorage): Ap
       open: () => Promise.resolve(notReady()),
       update: () => Promise.resolve(notReady()),
       remove: () => Promise.resolve(notReady()),
+    },
+    templates: {
+      list: () => Promise.resolve(ok(store.templates)),
+      add: () => Promise.resolve(notReady()),
+      remove: () => Promise.resolve(notReady()),
+      apply: () => Promise.resolve(notReady()),
     },
     audit: {
       list: () => Promise.resolve(ok({ entries: [], total: 0 })),

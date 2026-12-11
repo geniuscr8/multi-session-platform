@@ -68,6 +68,15 @@ export function applyVisibleReorder(allIds: string[], visibleReordered: string[]
   });
 }
 
+/** Inclusive range of ids between two visible items (shift-select). */
+export function rangeBetween(visibleIds: string[], anchorId: string, targetId: string): string[] {
+  const a = visibleIds.indexOf(anchorId);
+  const b = visibleIds.indexOf(targetId);
+  if (a < 0 || b < 0) return [targetId];
+  const [lo, hi] = a <= b ? [a, b] : [b, a];
+  return visibleIds.slice(lo, hi + 1);
+}
+
 const HEALTH_ORDER = ['healthy', 'expired', 'error', 'unknown'] as const;
 const HEALTH_LABELS: Record<Account['healthStatus'], string> = {
   healthy: 'Healthy',

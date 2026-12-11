@@ -12,6 +12,8 @@ import type { HotkeyManager } from '../system/hotkeys.js';
 import type { HealthService } from '../sessions/health.js';
 import type { AuditLog } from '../system/auditLog.js';
 import type { WorkspaceService } from '../features/workspaces.js';
+import type { TemplateService } from '../features/templates.js';
+import type { BulkOpenResult } from '../../shared/types.js';
 import type { AppChannelDeps } from './channels/app.js';
 import { registerAccountsChannels } from './channels/accounts.js';
 import { registerAppChannels } from './channels/app.js';
@@ -54,6 +56,8 @@ export interface IpcDependencies {
   health: HealthService;
   auditLog: AuditLog;
   workspaces: WorkspaceService;
+  templates: TemplateService;
+  openMany: (ids: string[]) => Promise<BulkOpenResult>;
   appChannels: AppChannelDeps;
   onAccountsChanged?: () => void;
   onSettingsChanged?: (config: Config) => void;
@@ -73,6 +77,7 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
     copyEmail: deps.copyEmail,
     openExternal: deps.openExternal,
     ...(deps.onAccountsChanged !== undefined ? { onAccountsChanged: deps.onAccountsChanged } : {}),
+    openMany: deps.openMany,
   });
   registerGroupsChannels(handle, { groups: deps.groups });
   registerSettingsChannels(handle, { config: deps.config, audit: deps.audit, ...(deps.hotkeys !== undefined ? { hotkeys: deps.hotkeys } : {}), ...(deps.onSettingsChanged !== undefined ? { onSettingsChanged: deps.onSettingsChanged } : {}) });
@@ -97,7 +102,7 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
     startedAtMs: deps.startedAtMs,
   });
   registerIntegrityChannels(handle);
-  registerTemplatesChannels(handle);
+  registerTemplatesChannels(handle, { templates: deps.templates });
   registerWorkspacesChannels(handle, { workspaces: deps.workspaces });
   registerUpdateChannels(handle);
   registerRecoveryChannels(handle);

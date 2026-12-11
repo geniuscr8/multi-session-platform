@@ -145,6 +145,11 @@ export const validators: ValidatorMap = {
   'accounts:open': validateId,
   'accounts:copyEmail': validateId,
   'accounts:openExternal': validateId,
+  'accounts:openMany': (payload) => {
+    const rec = keysOk(payload, ['ids']);
+    if (rec === null || !Array.isArray(rec['ids']) || !rec['ids'].every((v) => typeof v === 'string')) return invalid();
+    return { ok: true, value: { ids: rec['ids'] } };
+  },
   // groups
   'groups:list': emptyPayload(),
   'groups:add': (payload) => {
@@ -212,11 +217,25 @@ export const validators: ValidatorMap = {
   'integrity:run': stubValidator(),
   'integrity:cleanOrphans': stubValidator(),
   'integrity:report': stubValidator(),
-  'templates:list': stubValidator(),
-  'templates:add': stubValidator(),
-  'templates:update': stubValidator(),
-  'templates:remove': stubValidator(),
-  'templates:apply': stubValidator(),
+  'templates:list': emptyPayload(),
+  'templates:add': (payload) => {
+    const rec = keysOk(payload, ['label', 'accountIds'], ['staggerMs']);
+    if (rec === null || typeof rec['label'] !== 'string' || !Array.isArray(rec['accountIds'])) return invalid();
+    if (!rec['accountIds'].every((v) => typeof v === 'string')) return invalid();
+    const stagger = rec['staggerMs'];
+    if (stagger !== undefined && typeof stagger !== 'number') return invalid();
+    return { ok: true, value: rec as never };
+  },
+  'templates:update': (payload) => {
+    const rec = keysOk(payload, ['id', 'patch']);
+    if (rec === null || typeof rec['id'] !== 'string' || !isRecord(rec['patch'])) return invalid();
+    for (const key of Object.keys(rec['patch'])) {
+      if (key !== 'label' && key !== 'accountIds' && key !== 'staggerMs') return invalid();
+    }
+    return { ok: true, value: rec as never };
+  },
+  'templates:remove': validateId,
+  'templates:apply': validateId,
   'workspaces:list': emptyPayload(),
   'workspaces:save': (payload) => {
     const rec = keysOk(payload, ['label']);

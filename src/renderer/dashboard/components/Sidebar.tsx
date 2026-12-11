@@ -1,7 +1,8 @@
 import { ChevronLeft, ChevronRight, LayoutGrid, MoreHorizontal, Pin, Plus } from 'lucide-preact';
 import { useState } from 'preact/hooks';
-import type { Group, Workspace } from '../../../shared/types.js';
+import type { Group, Template, Workspace } from '../../../shared/types.js';
 import { WorkspaceList } from './WorkspaceList.js';
+import { TemplateList } from './TemplateList.js';
 import type { GroupFilter } from '../dashboardData.js';
 
 interface SidebarProps {
@@ -22,6 +23,9 @@ interface SidebarProps {
   onOpenWorkspace: (workspace: Workspace) => void;
   onRenameWorkspace: (workspace: Workspace) => void;
   onDeleteWorkspace: (workspace: Workspace) => void;
+  templates: Template[];
+  onApplyTemplate: (template: Template) => void;
+  onDeleteTemplate: (template: Template) => void;
 }
 
 function slugify(label: string): string {
@@ -153,6 +157,13 @@ export function Sidebar(props: SidebarProps) {
             onOpen={props.onOpenWorkspace}
             onRename={props.onRenameWorkspace}
             onDelete={props.onDeleteWorkspace}
+          />
+        ) : null}
+        {!props.collapsed ? (
+          <TemplateList
+            templates={props.templates}
+            onApply={props.onApplyTemplate}
+            onDelete={props.onDeleteTemplate}
           />
         ) : null}
         {!props.collapsed ? (

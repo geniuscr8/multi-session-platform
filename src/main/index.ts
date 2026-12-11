@@ -40,6 +40,7 @@ import { createNotificationAdapter } from './platform/notifications.js';
 import { NotificationService } from './system/notifications.js';
 import { HealthService, HealthScheduler } from './sessions/health.js';
 import { WorkspaceService } from './features/workspaces.js';
+import { TemplateService, bulkOpenAccounts } from './features/templates.js';
 import { wipeAllData } from './system/wipe.js';
 import { isDevToolsShortcut } from './system/hardening.js';
 import { startCrashReporter } from './platform/shell.js';
@@ -171,6 +172,7 @@ void appAdapter.whenReady().then(async () => {
     });
   }
   const registry = new WindowRegistry();
+  const screenAdapter = createScreenAdapter();
   let healthScheduler: HealthScheduler | null = null;
   const keyCache = new KeyCache();
   const lockState = new LockStateMachine({
@@ -482,6 +484,31 @@ void appAdapter.whenReady().then(async () => {
     clock,
     random: createRandomSource(),
   });
+  const templateService = new TemplateService({
+    store: () => holder.templates,
+    getAccount: (id) => holder.accounts.get(id),
+    openAccount: (account) =>
+      openAccountWindow(account, {
+        windowFactory,
+        registry,
+        logger,
+        shell,
+        config,
+        onOpened: (openedId) => {
+          void holder.accounts.update(openedId, { lastOpenedAt: clock.nowIso() });
+        },
+        onNewWindow: (newAccount) => {
+          void faviconService.fetchForAccount(newAccount);
+        },
+        windowStateTracker,
+        screen: screenAdapter,
+      }),
+    registry,
+    screen: screenAdapter,
+    audit: auditHook,
+    clock,
+    random: createRandomSource(),
+  });
   const emailCopy = new EmailCopyService({ clipboard: createClipboardAdapter() });
   let crashStarted = false;
   const appChannels: AppChannelDeps = {
@@ -508,7 +535,6 @@ void appAdapter.whenReady().then(async () => {
       await shell.openPath(paths.crashesDir);
     },
   };
-  const screenAdapter = createScreenAdapter();
   const windowStateTracker = createWindowStateTracker({
     screen: screenAdapter,
     clock,
@@ -559,6 +585,28 @@ void appAdapter.whenReady().then(async () => {
     health: healthService,
     auditLog,
     workspaces: workspaceService,
+    templates: templateService,
+    openMany: (ids) =>
+      bulkOpenAccounts(ids, {
+        getAccount: (id) => holder.accounts.get(id),
+        openAccount: (account) =>
+          openAccountWindow(account, {
+            windowFactory,
+            registry,
+            logger,
+            shell,
+            config,
+            onOpened: (openedId) => {
+              void holder.accounts.update(openedId, { lastOpenedAt: clock.nowIso() });
+            },
+            onNewWindow: (newAccount) => {
+              void faviconService.fetchForAccount(newAccount);
+            },
+            windowStateTracker,
+            screen: screenAdapter,
+          }),
+        registry,
+      }),
     appChannels,
     hotkeys: hotkeyManager,
     onAccountsChanged: () => {

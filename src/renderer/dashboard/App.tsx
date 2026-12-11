@@ -11,11 +11,12 @@ import { EmptyState } from './components/EmptyState.js';
 import { Header } from './components/Header.js';
 import { SearchBar } from './components/SearchBar.js';
 import { Sidebar } from './components/Sidebar.js';
+import { SelectionBar } from './components/SelectionBar.js';
 import { Toast } from './components/Toast.js';
 import { Settings } from './pages/Settings.js';
 import { AuditLogPage } from './pages/AuditLogPage.js';
 import { navigate, route } from './router.js';
-import { applyVisibleReorder } from './dashboardData.js';
+import { applyVisibleReorder, rangeBetween } from './dashboardData.js';
 import {
   accountCount,
   accounts,
@@ -27,10 +28,12 @@ import {
   searchQuery,
   showToast,
   workspaces,
+  templates,
+  selectedIds,
   visibleAccounts,
 } from './state.js';
 import { applyTheme } from '../shared/theme.js';
-import type { Account, AccountPatch, Config, Workspace } from '../../shared/types.js';
+import type { Account, AccountPatch, Config, Template, Workspace } from '../../shared/types.js';
 import type { ComponentProps, ComponentType } from 'preact';
 import type { CommandPalette as CommandPaletteComponent } from './components/CommandPalette.js';
 
@@ -66,6 +69,12 @@ export function App() {
         openSessionCount.value = ids.length;
       })
       .catch(() => undefined);
+    api.templates
+      .list()
+      .then((list) => {
+        templates.value = list;
+      })
+      .catch(() => undefined);
     api.workspaces
       .list()
       .then((list) => {
@@ -81,6 +90,14 @@ export function App() {
       .catch(() => undefined);
 
     const onKeyDown = (event: KeyboardEvent): void => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+        event.preventDefault();
+        selectedIds.value = new Set(visibleAccounts.value.map((a) => a.id));
+        return;
+      }
+      if (event.key === 'Escape' && selectedIds.value.size > 0 && !addModalOpen.value) {
+        selectedIds.value = new Set();
+      }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         if (event.repeat) return;
@@ -285,6 +302,76 @@ export function App() {
     await reloadWorkspaces();
   }
 
+  const selectionAnchor = { current: null as string | null };
+
+  function toggleSelect(account: Account): void {
+    const next = new Set(selectedIds.value);
+    if (next.has(account.id)) next.delete(account.id);
+    else next.add(account.id);
+    selectedIds.value = next;
+    selectionAnchor.current = account.id;
+  }
+
+  function selectRangeTo(account: Account): void {
+    const visibleIds = visibleAccounts.value.map((a) => a.id);
+    const anchor = selectionAnchor.current ?? account.id;
+    const next = new Set(selectedIds.value);
+    for (const id of rangeBetween(visibleIds, anchor, account.id)) next.add(id);
+    selectedIds.value = next;
+  }
+
+  async function handleOpenSelected(): Promise<void> {
+    const ids = [...selectedIds.value];
+    if (ids.length > 10 && config.value?.confirmLargeBulkOpen !== false) {
+      if (!window.confirm(`Open ${ids.length} sessions? This may use a lot of memory.`)) return;
+    }
+    try {
+      const result = await api.accounts.openMany(ids);
+      openSessionCount.value = (await api.sessions.listOpen()).length;
+      showToast(
+        'info',
+        `Opened ${result.opened}, focused ${result.focused}` +
+          (result.skipped > 0 ? `, skipped ${result.skipped} missing` : '') +
+          '.',
+      );
+    } catch (error) {
+      showToast('error', error instanceof ApiError ? error.message : 'Could not open accounts.');
+    }
+  }
+
+  async function handleSaveSelectionAsTemplate(): Promise<void> {
+    const label = window.prompt('Template name');
+    if (label === null || label.trim() === '') return;
+    try {
+      await api.templates.add({ label: label.trim(), accountIds: [...selectedIds.value] });
+      templates.value = await api.templates.list();
+      showToast('info', 'Template saved.');
+    } catch (error) {
+      showToast('error', error instanceof ApiError ? error.message : 'Could not save template.');
+    }
+  }
+
+  async function handleApplyTemplate(template: Template): Promise<void> {
+    try {
+      const result = await api.templates.apply(template.id);
+      openSessionCount.value = (await api.sessions.listOpen()).length;
+      showToast(
+        'info',
+        `Opened ${result.opened}, focused ${result.focused}` +
+          (result.skipped > 0 ? `, skipped ${result.skipped} missing` : '') +
+          '.',
+      );
+    } catch (error) {
+      showToast('error', error instanceof ApiError ? error.message : 'Could not apply template.');
+    }
+  }
+
+  async function handleDeleteTemplate(template: Template): Promise<void> {
+    if (!window.confirm(`Delete template "${template.label}"?`)) return;
+    await api.templates.remove(template.id);
+    templates.value = await api.templates.list();
+  }
+
   async function handleSettingsSave(patch: Partial<Config>): Promise<void> {
     const updated = await api.settings.set(patch);
     config.value = updated;
@@ -331,6 +418,8 @@ export function App() {
     onOpenExternal: (a) => void handleOpenExternal(a),
     onTogglePin: (a) => void handleTogglePin(a),
     onCheckNow: (a) => void handleCheckNow(a),
+    onToggleSelect: toggleSelect,
+    onSelectRange: selectRangeTo,
     onMove: (a, dir) => void handleMove(a, dir),
     onRemove: requestRemove,
   };
@@ -391,6 +480,9 @@ export function App() {
             onOpenWorkspace={(w) => void handleOpenWorkspace(w)}
             onRenameWorkspace={(w) => void handleRenameWorkspace(w)}
             onDeleteWorkspace={(w) => void handleDeleteWorkspace(w)}
+            templates={templates.value}
+            onApplyTemplate={(t) => void handleApplyTemplate(t)}
+            onDeleteTemplate={(t) => void handleDeleteTemplate(t)}
           />
           <div class="content">
             <SearchBar onQuery={(q) => (searchQuery.value = q)} />
@@ -406,6 +498,13 @@ export function App() {
             ) : visibleAccounts.value.length === 0 ? (
               <p class="muted empty-filter">No accounts match the current filter.</p>
             ) : (
+              <>
+              <SelectionBar
+                count={selectedIds.value.size}
+                onOpenAll={() => void handleOpenSelected()}
+                onSaveAsTemplate={() => void handleSaveSelectionAsTemplate()}
+                onClear={() => (selectedIds.value = new Set())}
+              />
               <AccountGrid
                 visible={visibleAccounts.value}
                 allOrderedIds={allSortedIds()}
@@ -413,7 +512,9 @@ export function App() {
                 faviconsEnabled={config.value?.faviconsEnabled ?? true}
                 handlers={cardHandlers}
                 onReorder={(ids) => void persistOrder(ids)}
+                selectedIds={selectedIds.value}
               />
+              </>
             )}
           </div>
         </div>

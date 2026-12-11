@@ -8,6 +8,7 @@ import { applyVisibleReorder } from '../dashboardData.js';
 
 interface AccountGridProps {
   visible: Account[];
+  selectedIds?: ReadonlySet<string>;
   allOrderedIds: string[];
   viewMode: 'grid' | 'list';
   faviconsEnabled: boolean;
@@ -19,10 +20,12 @@ function SortableCard({
   account,
   faviconsEnabled,
   handlers,
+  selected,
 }: {
   account: Account;
   faviconsEnabled: boolean;
   handlers: AccountCardHandlers;
+  selected: boolean;
 }) {
   const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: account.id,
@@ -52,13 +55,14 @@ function SortableCard({
       }}
       class="sortable-cell"
     >
-      <AccountCard account={account} faviconsEnabled={faviconsEnabled} handlers={handlers} />
+      <AccountCard account={account} faviconsEnabled={faviconsEnabled} handlers={handlers} selected={selected} />
     </div>
   );
 }
 
 export function AccountGrid({
   visible,
+  selectedIds,
   allOrderedIds,
   viewMode,
   faviconsEnabled,
@@ -104,6 +108,7 @@ export function AccountGrid({
               account={account}
               faviconsEnabled={faviconsEnabled}
               handlers={handlers}
+              selected={selectedIds?.has(account.id) ?? false}
             />
           ))}
         </div>

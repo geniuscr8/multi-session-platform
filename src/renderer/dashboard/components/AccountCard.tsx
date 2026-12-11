@@ -10,6 +10,9 @@ export interface AccountCardHandlers {
   onOpenExternal: (account: Account) => void;
   onTogglePin: (account: Account) => void;
   onCheckNow: (account: Account) => void;
+  selected?: boolean;
+  onToggleSelect?: (account: Account) => void;
+  onSelectRange?: (account: Account) => void;
   onMove: (account: Account, direction: 'up' | 'down') => void;
   onRemove: (account: Account) => void;
 }
@@ -18,6 +21,7 @@ interface AccountCardProps {
   account: Account;
   faviconsEnabled: boolean;
   handlers: AccountCardHandlers;
+  selected?: boolean;
 }
 
 export function accountHost(account: Account): string {
@@ -28,7 +32,7 @@ export function accountHost(account: Account): string {
   }
 }
 
-export function AccountCard({ account, faviconsEnabled, handlers }: AccountCardProps) {
+export function AccountCard({ account, faviconsEnabled, handlers, selected }: AccountCardProps) {
   const [faviconFailed, setFaviconFailed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const initial = account.label.trim().charAt(0).toUpperCase() || '?';
@@ -39,7 +43,22 @@ export function AccountCard({ account, faviconsEnabled, handlers }: AccountCardP
   };
 
   return (
-    <article class="card" aria-label={account.label}>
+    <article
+      class={selected === true ? 'card selected' : 'card'}
+      aria-label={account.label}
+      onClick={(event) => {
+        if (event.shiftKey) handlers.onSelectRange?.(account);
+        else if (event.ctrlKey || event.metaKey) handlers.onToggleSelect?.(account);
+      }}
+    >
+      <input
+        type="checkbox"
+        class="card-select"
+        checked={selected ?? false}
+        aria-label={`Select ${account.label}`}
+        onChange={() => handlers.onToggleSelect?.(account)}
+        onClick={(event) => event.stopPropagation()}
+      />
       {account.pinned ? (
         <span class="pin-badge" title="Pinned" aria-label="Pinned">
           <Pin size={12} aria-hidden="true" />

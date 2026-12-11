@@ -8,6 +8,7 @@ import { createConfigStore, type ConfigStore } from './configStore.js';
 import type { RecoveryRegistry } from './recovery.js';
 import type { StoreEncryption } from './store.js';
 import { createWorkspaceStore, type WorkspaceStore } from '../features/workspaces.js';
+import { createTemplateStore, type TemplateStore } from '../features/templates.js';
 
 /**
  * The three core stores as one recreatable set (plan Phase 17): created
@@ -19,6 +20,7 @@ export interface StoreSet {
   groups: GroupStore;
   config: ConfigStore;
   workspaces: WorkspaceStore;
+  templates: TemplateStore;
 }
 
 export interface StoreSetDeps {
@@ -53,6 +55,10 @@ export class StoreSetHolder {
   get workspaces(): WorkspaceStore {
     return this.current.workspaces;
   }
+
+  get templates(): TemplateStore {
+    return this.current.templates;
+  }
 }
 
 export function createStoreSet(
@@ -60,7 +66,7 @@ export function createStoreSet(
   encryption: { ark: Uint8Array } | null,
 ): StoreSet {
   const { fs, clock, logger, recovery, paths, random } = deps;
-  const enc = (store: 'accounts' | 'groups' | 'config' | 'workspaces'): StoreEncryption | undefined =>
+  const enc = (store: 'accounts' | 'groups' | 'config' | 'workspaces' | 'templates'): StoreEncryption | undefined =>
     encryption === null ? undefined : storeEncryptionFor(encryption.ark, store, random);
   const guard = deps.guardLocked !== undefined ? { guardLocked: deps.guardLocked } : {};
 
@@ -68,6 +74,7 @@ export function createStoreSet(
   const groupsEnc = enc('groups');
   const configEnc = enc('config');
   const workspacesEnc = enc('workspaces');
+  const templatesEnc = enc('templates');
 
   return {
     accounts: createAccountsStore({
@@ -88,6 +95,11 @@ export function createStoreSet(
     workspaces: createWorkspaceStore({
       fs, clock, logger, recovery, paths, random,
       ...(workspacesEnc !== undefined ? { encryption: workspacesEnc } : {}),
+      ...guard,
+    }),
+    templates: createTemplateStore({
+      fs, clock, logger, recovery, paths, random,
+      ...(templatesEnc !== undefined ? { encryption: templatesEnc } : {}),
       ...guard,
     }),
   };

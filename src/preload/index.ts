@@ -30,6 +30,7 @@ const api: Api = {
     open: (id) => invoke(CHANNELS.accounts.open, { id }),
     copyEmail: (id) => invoke(CHANNELS.accounts.copyEmail, { id }),
     openExternal: (id) => invoke(CHANNELS.accounts.openExternal, { id }),
+    openMany: (ids) => invoke(CHANNELS.accounts.openMany, { ids }),
     remove: (id, removePartition) => invoke(CHANNELS.accounts.remove, { id, ...(removePartition !== undefined ? { removePartition } : {}) }),
     reorder: (ids) => invoke(CHANNELS.accounts.reorder, { ids }),
   },
@@ -65,6 +66,12 @@ const api: Api = {
     open: (id) => invoke(CHANNELS.workspaces.open, { id }),
     update: (id, patch) => invoke(CHANNELS.workspaces.update, { id, patch }),
     remove: (id) => invoke(CHANNELS.workspaces.remove, { id }),
+  },
+  templates: {
+    list: () => invoke(CHANNELS.templates.list, {}),
+    add: (input) => invoke(CHANNELS.templates.add, input),
+    remove: (id) => invoke(CHANNELS.templates.remove, { id }),
+    apply: (id) => invoke(CHANNELS.templates.apply, { id }),
   },
   audit: {
     list: (query) => invoke(CHANNELS.audit.list, query),

@@ -1,6 +1,6 @@
 import { AppError } from '../../../shared/errors.js';
 import type { AccountsStore } from '../../accounts/store.js';
-import type { Account } from '../../../shared/types.js';
+import type { Account, BulkOpenResult } from '../../../shared/types.js';
 import type { AuditHook, HandleFn } from '../handler.js';
 
 export interface AccountsChannelDeps {
@@ -10,6 +10,7 @@ export interface AccountsChannelDeps {
   removeAccount: (account: Account, removePartition: boolean) => Promise<void>;
   copyEmail: (email: string) => Promise<void>;
   openExternal: (url: string) => Promise<void>;
+  openMany: (ids: string[]) => Promise<BulkOpenResult>;
   onAccountsChanged?: () => void;
 }
 
@@ -43,6 +44,11 @@ export function registerAccountsChannels(
   handle('accounts:open', async ({ id }) => {
     const account = await deps.accounts().get(id);
     return { windowId: deps.openAccount(account) };
+  });
+  handle('accounts:openMany', async ({ ids }) => {
+    const result = await deps.openMany(ids);
+    deps.audit.record('accounts.bulkOpen', null, { count: result.opened + result.focused });
+    return result;
   });
   handle('accounts:openExternal', async ({ id }) => {
     const account = await deps.accounts().get(id);

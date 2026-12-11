@@ -1,5 +1,5 @@
 import type { ErrorCode } from '../../shared/errorCodes.js';
-import type { Account, AccountPatch, AuditListResult, Config, Group, IpcResult, Workspace, WorkspaceOpenResult } from '../../shared/types.js';
+import type { Account, AccountPatch, AuditListResult, BulkOpenResult, Config, Group, IpcResult, Template, Workspace, WorkspaceOpenResult } from '../../shared/types.js';
 
 /** Typed error thrown by the renderer API wrapper on `ok: false`. */
 export class ApiError extends Error {
@@ -32,6 +32,7 @@ export const api = {
       unwrap(window.api.accounts.update(id, patch)),
     copyEmail: (id: string): Promise<null> => unwrap(window.api.accounts.copyEmail(id)),
     openExternal: (id: string): Promise<null> => unwrap(window.api.accounts.openExternal(id)),
+    openMany: (ids: string[]): Promise<BulkOpenResult> => unwrap(window.api.accounts.openMany(ids)),
     add: (input: { label: string; url: string; id?: string }): Promise<Account> =>
       unwrap(window.api.accounts.add(input)),
     remove: (id: string, removePartition?: boolean): Promise<null> =>
@@ -64,6 +65,13 @@ export const api = {
     update: (id: string, patch: { label?: string; slots?: Workspace['slots'] }): Promise<Workspace> =>
       unwrap(window.api.workspaces.update(id, patch)),
     remove: (id: string): Promise<null> => unwrap(window.api.workspaces.remove(id)),
+  },
+  templates: {
+    list: (): Promise<Template[]> => unwrap(window.api.templates.list()),
+    add: (input: { label: string; accountIds: string[]; staggerMs?: number }): Promise<Template> =>
+      unwrap(window.api.templates.add(input)),
+    remove: (id: string): Promise<null> => unwrap(window.api.templates.remove(id)),
+    apply: (id: string): Promise<BulkOpenResult> => unwrap(window.api.templates.apply(id)),
   },
   audit: {
     list: (query: { range?: 'today' | '7d' | '30d' | 'all'; types?: string[]; subjectId?: string | null; page?: number }): Promise<AuditListResult> =>
