@@ -63,6 +63,13 @@ export class FakeApp implements AppPort {
   onWillQuit(cb: () => void): void {
     this.willQuitCb = cb;
   }
+  private beforeQuitCb: (() => void) | null = null;
+  onBeforeQuit(cb: () => void): void {
+    this.beforeQuitCb = cb;
+  }
+  emitBeforeQuit(): void {
+    this.beforeQuitCb?.();
+  }
   emitWillQuit(): void {
     this.willQuitCb?.();
   }

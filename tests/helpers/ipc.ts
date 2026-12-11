@@ -22,7 +22,9 @@ import { AuditLog } from '../../src/main/system/auditLog.js';
 import { WorkspaceService } from '../../src/main/features/workspaces.js';
 import { TemplateService, bulkOpenAccounts } from '../../src/main/features/templates.js';
 import { BackupService } from '../../src/main/backup/autoBackup.js';
+import type { Account } from '../../src/shared/types.js';
 import { RestoreService } from '../../src/main/backup/restore.js';
+import { CrashRecordService } from '../../src/main/system/crashRecord.js';
 import { AppError } from '../../src/shared/errors.js';
 import { wipeAllData } from '../../src/main/system/wipe.js';
 import { STORE_KEY_LABELS } from '../../src/shared/constants.js';
@@ -122,6 +124,7 @@ export function makeIpcHarness() {
     },
   });
   const openedAccountIds: string[] = [];
+  const openedAccounts: Account[] = [];
   const hotkeyPort = new FakeHotkeyPort();
   const hotkeyCalls = { dashboard: 0, palette: 0 };
   const hotkeyManager = new HotkeyManager({
@@ -212,6 +215,15 @@ export function makeIpcHarness() {
     config: () => holder.config,
     registry,
   });
+  const crashRecord = new CrashRecordService({
+    fs: ctx.fs,
+    random: ctx.random,
+    clock: ctx.clock,
+    logger: ctx.logger,
+    paths: ctx.paths,
+    registry,
+    getKey: () => keyCache.getStoreKey(STORE_KEY_LABELS.lastSession),
+  });
   const cleanupDeps = {
     registry,
     sessionPort,
@@ -231,6 +243,7 @@ export function makeIpcHarness() {
     registry,
     openAccount: (account) => {
       openedAccountIds.push(account.id);
+      openedAccounts.push(account);
       return account.id;
     },
     removeAccount: (account, removePartition) =>
@@ -255,6 +268,16 @@ export function makeIpcHarness() {
     templates,
     backup: backupService,
     restore: restoreService,
+    crashRecovery: {
+      crashRecord,
+      getAccount: (id) => holder.accounts.get(id),
+      openAccount: (account) => {
+        openedAccounts.push(account);
+        return account.id;
+      },
+      registry,
+      sleep: () => Promise.resolve(),
+    },
     openMany: (ids) =>
       bulkOpenAccounts(ids, {
         getAccount: (id) => holder.accounts.get(id),
@@ -272,5 +295,5 @@ export function makeIpcHarness() {
       openCrashesFolder: () => { wipeCalls.crashesOpened.push(ctx.paths.crashesDir); return Promise.resolve(); },
     },
   });
-  return { ipc, app, audit, ctx, holder, accounts: holder.accounts, groups: holder.groups, config: holder.config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState, clipboard, scheduledClears, emailCopy, externalOpened, auditLog, workspaces, templates, backupService, restoreService, hotkeyPort, hotkeyManager, hotkeyCalls, wipeCalls };
+  return { ipc, app, audit, ctx, holder, accounts: holder.accounts, groups: holder.groups, config: holder.config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState, clipboard, scheduledClears, emailCopy, externalOpened, auditLog, workspaces, templates, backupService, restoreService, crashRecord, openedAccounts, hotkeyPort, hotkeyManager, hotkeyCalls, wipeCalls };
 }

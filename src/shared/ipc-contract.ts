@@ -13,6 +13,7 @@ import type {
   BackupInfo,
   BackupRestoreResult,
   BackupVerifyResult,
+  CrashHistoryInfo,
   SessionStatusInfo,
   Template,
   Workspace,
@@ -202,8 +203,8 @@ export interface RequestMap {
   'update:install': StubRequest;
   'update:skipVersion': StubRequest;
   // recovery
-  'recovery:crashHistory': StubRequest;
-  'recovery:reopenLastSession': StubRequest;
+  'recovery:crashHistory': Record<string, never>;
+  'recovery:reopenLastSession': { ids?: string[]; ignore?: boolean };
   'recovery:rollback': StubRequest;
   'recovery:repairStore': StubRequest;
   'recovery:resetStore': StubRequest;
@@ -282,8 +283,8 @@ export interface ResponseMap {
   'update:install': StubResponse;
   'update:skipVersion': StubResponse;
   // recovery
-  'recovery:crashHistory': StubResponse;
-  'recovery:reopenLastSession': StubResponse;
+  'recovery:crashHistory': CrashHistoryInfo;
+  'recovery:reopenLastSession': WorkspaceOpenResult;
   'recovery:rollback': StubResponse;
   'recovery:repairStore': StubResponse;
   'recovery:resetStore': StubResponse;

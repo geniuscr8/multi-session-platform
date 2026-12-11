@@ -21,6 +21,7 @@ export interface AppPort {
   /** Fires for every new Electron session (plan §4.1 SEC-11). */
   onSessionCreated(cb: (session: SessionLike) => void): void;
   onWillQuit(cb: () => void): void;
+  onBeforeQuit(cb: () => void): void;
   requestSingleInstanceLock(): boolean;
   onSecondInstance(cb: () => void): void;
   /** Process memory metrics (app.getAppMetrics()). */

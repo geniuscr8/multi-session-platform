@@ -12,6 +12,7 @@ import { Header } from './components/Header.js';
 import { SearchBar } from './components/SearchBar.js';
 import { Sidebar } from './components/Sidebar.js';
 import { SelectionBar } from './components/SelectionBar.js';
+import { RecoveryPrompt } from './components/RecoveryPrompt.js';
 import { Toast } from './components/Toast.js';
 import { Settings } from './pages/Settings.js';
 import { AuditLogPage } from './pages/AuditLogPage.js';
@@ -33,7 +34,7 @@ import {
   visibleAccounts,
 } from './state.js';
 import { applyTheme } from '../shared/theme.js';
-import type { Account, AccountPatch, Config, Template, Workspace } from '../../shared/types.js';
+import type { Account, AccountPatch, Config, Template, Workspace, WorkspaceSlot } from '../../shared/types.js';
 import type { ComponentProps, ComponentType } from 'preact';
 import type { CommandPalette as CommandPaletteComponent } from './components/CommandPalette.js';
 
@@ -45,6 +46,8 @@ export function App() {
   const [removing, setRemoving] = useState(false);
   const [settingsAccount, setSettingsAccount] = useState<Account | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [crashEntries, setCrashEntries] = useState<WorkspaceSlot[] | null>(null);
+  const [recoveryBusy, setRecoveryBusy] = useState(false);
   const [PaletteComp, setPaletteComp] = useState<ComponentType<PaletteProps> | null>(null);
 
   useEffect(() => {
@@ -79,6 +82,14 @@ export function App() {
       .list()
       .then((list) => {
         workspaces.value = list;
+      })
+      .catch(() => undefined);
+    api.recovery
+      .crashHistory()
+      .then((history) => {
+        if (history.crashedLastRun && history.entries.length > 0) {
+          setCrashEntries(history.entries);
+        }
       })
       .catch(() => undefined);
     api.settings
@@ -372,6 +383,37 @@ export function App() {
     templates.value = await api.templates.list();
   }
 
+  async function handleReopenLastSession(ids?: string[]): Promise<void> {
+    setRecoveryBusy(true);
+    try {
+      const result = await api.recovery.reopenLastSession(ids !== undefined ? { ids } : {});
+      openSessionCount.value = (await api.sessions.listOpen()).length;
+      showToast(
+        'info',
+        `Reopened ${result.opened}, focused ${result.focused}` +
+          (result.skipped > 0 ? `, skipped ${result.skipped} missing` : '') +
+          '.',
+      );
+    } catch (error) {
+      showToast('error', error instanceof ApiError ? error.message : 'Could not reopen sessions.');
+    } finally {
+      setRecoveryBusy(false);
+      setCrashEntries(null);
+    }
+  }
+
+  async function handleIgnoreCrashRecovery(): Promise<void> {
+    setRecoveryBusy(true);
+    try {
+      await api.recovery.reopenLastSession({ ignore: true });
+    } catch {
+      // best effort: the prompt dismisses either way
+    } finally {
+      setRecoveryBusy(false);
+      setCrashEntries(null);
+    }
+  }
+
   async function handleSettingsSave(patch: Partial<Config>): Promise<void> {
     const updated = await api.settings.set(patch);
     config.value = updated;
@@ -559,6 +601,16 @@ export function App() {
                 showToast('error', error instanceof ApiError ? error.message : 'Could not lock the app.'),
               );
           }}
+        />
+      ) : null}
+      {crashEntries !== null ? (
+        <RecoveryPrompt
+          entries={crashEntries}
+          accountLabels={new Map(accounts.value.map((a) => [a.id, a.label] as const))}
+          busy={recoveryBusy}
+          onReopenAll={() => void handleReopenLastSession()}
+          onReopenSelected={(ids) => void handleReopenLastSession(ids)}
+          onIgnore={() => void handleIgnoreCrashRecovery()}
         />
       ) : null}
       <Toast />

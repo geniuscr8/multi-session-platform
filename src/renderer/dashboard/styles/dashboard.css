@@ -1193,3 +1193,12 @@
   padding-top: 10px;
   border-top: 1px solid var(--border);
 }
+
+.recovery-choose {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 10px;
+  max-height: 240px;
+  overflow-y: auto;
+}

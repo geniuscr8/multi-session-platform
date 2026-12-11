@@ -15,6 +15,7 @@ import type { WorkspaceService } from '../features/workspaces.js';
 import type { TemplateService } from '../features/templates.js';
 import type { BackupService } from '../backup/autoBackup.js';
 import type { RestoreService } from '../backup/restore.js';
+import type { RecoveryChannelDeps } from './channels/recovery.js';
 import type { BulkOpenResult } from '../../shared/types.js';
 import type { AppChannelDeps } from './channels/app.js';
 import { registerAccountsChannels } from './channels/accounts.js';
@@ -61,6 +62,7 @@ export interface IpcDependencies {
   templates: TemplateService;
   backup: BackupService;
   restore: RestoreService;
+  crashRecovery: RecoveryChannelDeps;
   openMany: (ids: string[]) => Promise<BulkOpenResult>;
   appChannels: AppChannelDeps;
   onAccountsChanged?: () => void;
@@ -109,5 +111,5 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
   registerTemplatesChannels(handle, { templates: deps.templates });
   registerWorkspacesChannels(handle, { workspaces: deps.workspaces });
   registerUpdateChannels(handle);
-  registerRecoveryChannels(handle);
+  registerRecoveryChannels(handle, deps.crashRecovery);
 }

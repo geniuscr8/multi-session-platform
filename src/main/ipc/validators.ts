@@ -276,8 +276,16 @@ export const validators: ValidatorMap = {
   'update:check': stubValidator(),
   'update:install': stubValidator(),
   'update:skipVersion': stubValidator(),
-  'recovery:crashHistory': stubValidator(),
-  'recovery:reopenLastSession': stubValidator(),
+  'recovery:crashHistory': emptyPayload(),
+  'recovery:reopenLastSession': (payload) => {
+    const rec = payload === undefined ? {} : keysOk(payload, [], ['ids', 'ignore']);
+    if (rec === null) return invalid();
+    const ids = rec['ids'];
+    if (ids !== undefined && (!Array.isArray(ids) || !ids.every((v) => typeof v === 'string'))) return invalid();
+    const ignore = rec['ignore'];
+    if (ignore !== undefined && typeof ignore !== 'boolean') return invalid();
+    return { ok: true, value: rec };
+  },
   'recovery:rollback': stubValidator(),
   'recovery:repairStore': stubValidator(),
   'recovery:resetStore': stubValidator(),

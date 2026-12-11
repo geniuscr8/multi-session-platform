@@ -41,6 +41,7 @@ import { NotificationService } from './system/notifications.js';
 import { HealthService, HealthScheduler } from './sessions/health.js';
 import { BackupService, AutoBackupScheduler } from './backup/autoBackup.js';
 import { RestoreService } from './backup/restore.js';
+import { CrashRecordService } from './system/crashRecord.js';
 import { AppError } from '../shared/errors.js';
 import { WorkspaceService } from './features/workspaces.js';
 import { TemplateService, bulkOpenAccounts } from './features/templates.js';
@@ -181,10 +182,26 @@ void appAdapter.whenReady().then(async () => {
   let healthScheduler: HealthScheduler | null = null;
   let backupScheduler: AutoBackupScheduler | null = null;
   const keyCache = new KeyCache();
+  const crashRecord = new CrashRecordService({
+    fs,
+    random: createRandomSource(),
+    clock,
+    logger,
+    paths,
+    registry,
+    getKey: () => keyCache.getStoreKey(STORE_KEY_LABELS.lastSession),
+    pid: process.pid,
+  });
+  void crashRecord.checkOnStartup();
+  registry.onChange(() => crashRecord.recordNow());
+  appAdapter.onBeforeQuit(() => {
+    void crashRecord.clearOnQuit();
+  });
   const lockState = new LockStateMachine({
     keyCache,
     clock,
     onLock: () => {
+      crashRecord.suspend();
       healthScheduler?.stop();
       backupScheduler?.stop();
       registry.closeAll();
@@ -292,6 +309,7 @@ void appAdapter.whenReady().then(async () => {
       closeWindow(lockWindow);
       lockWindow = null;
       createDashboard();
+      crashRecord.resume();
       healthScheduler?.start();
       backupScheduler?.start();
     },
@@ -654,6 +672,28 @@ void appAdapter.whenReady().then(async () => {
     auditLog,
     backup: backupService,
     restore: restoreService,
+    crashRecovery: {
+      crashRecord,
+      getAccount: (id) => holder.accounts.get(id),
+      openAccount: (account) =>
+        openAccountWindow(account, {
+          windowFactory,
+          registry,
+          logger,
+          shell,
+          config,
+          onOpened: (openedId) => {
+            void holder.accounts.update(openedId, { lastOpenedAt: clock.nowIso() });
+          },
+          onNewWindow: (newAccount) => {
+            void faviconService.fetchForAccount(newAccount);
+            void adblockService.applyToAccount(newAccount);
+          },
+          windowStateTracker,
+          screen: screenAdapter,
+        }),
+      registry,
+    },
     workspaces: workspaceService,
     templates: templateService,
     openMany: (ids) =>

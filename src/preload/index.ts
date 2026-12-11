@@ -80,6 +80,10 @@ const api: Api = {
     restore: (input) => invoke(CHANNELS.backup.restore, input),
     delete: (filename) => invoke(CHANNELS.backup.delete, { filename }),
   },
+  recovery: {
+    crashHistory: () => invoke(CHANNELS.recovery.crashHistory, {}),
+    reopenLastSession: (input) => invoke(CHANNELS.recovery.reopenLastSession, input),
+  },
   audit: {
     list: (query) => invoke(CHANNELS.audit.list, query),
   },

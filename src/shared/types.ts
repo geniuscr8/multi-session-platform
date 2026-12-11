@@ -308,6 +308,11 @@ export interface BackupVerifyResult {
   reason?: string;
 }
 
+export interface CrashHistoryInfo {
+  crashedLastRun: boolean;
+  entries: WorkspaceSlot[];
+}
+
 export interface BackupRestoreResult {
   restoredAccounts: number;
   renamed: string[];
@@ -424,6 +429,10 @@ export interface Api {
     verify: (input: { filename: string; password?: string }) => Promise<IpcResult<BackupVerifyResult>>;
     restore: (input: { filename: string; mode: 'merge' | 'replace'; password?: string }) => Promise<IpcResult<BackupRestoreResult>>;
     delete: (filename: string) => Promise<IpcResult<null>>;
+  };
+  recovery: {
+    crashHistory: () => Promise<IpcResult<CrashHistoryInfo>>;
+    reopenLastSession: (input: { ids?: string[]; ignore?: boolean }) => Promise<IpcResult<WorkspaceOpenResult>>;
   };
   audit: {
     list: (query: {
