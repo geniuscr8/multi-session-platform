@@ -38,6 +38,8 @@ jobs:
         run: npm run test
       - name: Production build
         run: npm run build
+      - name: Dependency audit
+        run: npm audit --omit=dev --audit-level=high
 
   e2e:
     name: E2E (${{ matrix.os }})

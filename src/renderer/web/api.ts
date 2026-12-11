@@ -111,6 +111,8 @@ export function createWebApi(storage: KeyValueStorage = window.localStorage): Ap
       getVersion: () => Promise.resolve(ok({ version: '0.1.0-web', electron: 'web', node: 'web' })),
       getPaths: () => Promise.resolve(ok({ dataDir: 'localStorage', logsDir: 'localStorage', backupsDir: 'localStorage' })),
       quit: () => Promise.resolve(notReady()),
+      wipeAll: () => Promise.resolve(notReady()),
+      openCrashesFolder: () => Promise.resolve(notReady()),
     },
     lock: {
       status: () =>

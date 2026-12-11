@@ -1,0 +1,19 @@
+# Packaging is finalized in Phase 32; this minimal config exists so the
+# Phase 20 fuse hook is wired from the start.
+appId: app.multi-session-platform
+productName: Multi-Session Platform
+asar: true
+files:
+  - out/**
+  - package.json
+directories:
+  buildResources: assets
+afterPack: build/afterPack.cjs
+win:
+  target: nsis
+  icon: assets/icons/icon.ico
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false

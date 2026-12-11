@@ -9,7 +9,7 @@ function deps(windowFactory: FakeWindowFactory, devUrl?: string) {
   const fs = new FakeFileSystem();
   const clock = new FakeClock();
   const logger = createLogger({ fs, clock, logsDir: '/d/logs', userDataDir: '/d', homeDir: '/h', includeDebug: true });
-  const shell: ShellPort = { openExternal: () => Promise.resolve() };
+  const shell: ShellPort = { openExternal: () => Promise.resolve(), openPath: () => Promise.resolve() };
   return {
     windowFactory,
     preloadPath: '/app/preload/index.js',

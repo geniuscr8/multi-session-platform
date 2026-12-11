@@ -14,6 +14,8 @@ export interface AppPaths {
   backupsDir: string;
   partitionsDir: string;
   faviconsDir: string;
+  adblockDir: string;
+  crashesDir: string;
   auditDir: string;
   transactionsDir: string;
   accountsFile: string;
@@ -22,6 +24,9 @@ export interface AppPaths {
   accountsEncFile: string;
   groupsEncFile: string;
   configEncFile: string;
+  workspacesEncFile: string;
+  templatesEncFile: string;
+  lastSessionEncFile: string;
   masterKeyHeaderFile: string;
   masterKeyHeaderNewFile: string;
   securityEventsFile: string;
@@ -37,6 +42,8 @@ export function createPaths(baseDir: string): AppPaths {
     backupsDir: join(dataDir, 'Backups'),
     partitionsDir: join(dataDir, 'Partitions'),
     faviconsDir: join(dataDir, 'favicons'),
+    adblockDir: join(dataDir, 'adblock'),
+    crashesDir: join(dataDir, 'crashes'),
     auditDir: join(dataDir, 'audit'),
     transactionsDir: join(dataDir, 'transactions'),
     accountsFile: join(dataDir, 'accounts.json'),
@@ -45,6 +52,9 @@ export function createPaths(baseDir: string): AppPaths {
     accountsEncFile: join(dataDir, 'accounts.enc'),
     groupsEncFile: join(dataDir, 'groups.enc'),
     configEncFile: join(dataDir, 'config.enc'),
+    workspacesEncFile: join(dataDir, 'workspaces.enc'),
+    templatesEncFile: join(dataDir, 'templates.enc'),
+    lastSessionEncFile: join(dataDir, 'last-session.enc'),
     masterKeyHeaderFile: join(dataDir, 'master.keyhdr'),
     masterKeyHeaderNewFile: join(dataDir, 'master.keyhdr.new'),
     securityEventsFile: join(dataDir, 'security-events.json'),

@@ -288,6 +288,8 @@ export interface Api {
     getVersion: () => Promise<IpcResult<AppVersionInfo>>;
     getPaths: () => Promise<IpcResult<AppPathsInfo>>;
     quit: () => Promise<IpcResult<null>>;
+    wipeAll: (confirm: string) => Promise<IpcResult<null>>;
+    openCrashesFolder: () => Promise<IpcResult<null>>;
   };
   accounts: {
     list: () => Promise<IpcResult<Account[]>>;

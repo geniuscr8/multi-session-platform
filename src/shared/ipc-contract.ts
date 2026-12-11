@@ -23,6 +23,7 @@ export const CHANNELS = {
     getPaths: 'app:getPaths',
     quit: 'app:quit',
     wipeAll: 'app:wipeAll',
+    openCrashesFolder: 'app:openCrashesFolder',
   },
   lock: {
     status: 'lock:status',
@@ -126,6 +127,7 @@ export interface RequestMap {
   'app:getPaths': Record<string, never>;
   'app:quit': Record<string, never>;
   'app:wipeAll': { confirm: string };
+  'app:openCrashesFolder': Record<string, never>;
   // lock
   'lock:status': Record<string, never>;
   'lock:setup': { password: string };
@@ -204,6 +206,7 @@ export interface ResponseMap {
   'app:getPaths': AppPathsInfo;
   'app:quit': null;
   'app:wipeAll': StubResponse;
+  'app:openCrashesFolder': StubResponse;
   // lock
   'lock:status': LockStatusInfo;
   'lock:setup': StubResponse;

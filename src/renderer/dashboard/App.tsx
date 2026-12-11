@@ -303,7 +303,17 @@ export function App() {
       {route.value === 'audit' ? (
         <AuditLogPage onBack={() => navigate('dashboard')} />
       ) : route.value === 'settings' && config.value !== null ? (
-        <Settings config={config.value} onSave={handleSettingsSave} onBack={() => navigate('dashboard')} />
+        <Settings
+          config={config.value}
+          onSave={handleSettingsSave}
+          onBack={() => navigate('dashboard')}
+          onWipeAll={async (confirm) => {
+            await api.app.wipeAll(confirm);
+          }}
+          onOpenCrashesFolder={() => {
+            void api.app.openCrashesFolder().catch(() => undefined);
+          }}
+        />
       ) : (
         <div class="layout">
           <Sidebar

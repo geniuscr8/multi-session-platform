@@ -21,6 +21,10 @@ export async function unwrap<T>(promise: Promise<IpcResult<T>>): Promise<T> {
 
 /** Renderer-facing API: plain promises, typed errors, no IpcResult leakage. */
 export const api = {
+  app: {
+    wipeAll: (confirm: string): Promise<null> => unwrap(window.api.app.wipeAll(confirm)),
+    openCrashesFolder: (): Promise<null> => unwrap(window.api.app.openCrashesFolder()),
+  },
   accounts: {
     list: (): Promise<Account[]> => unwrap(window.api.accounts.list()),
     open: (id: string): Promise<{ windowId: string }> => unwrap(window.api.accounts.open(id)),

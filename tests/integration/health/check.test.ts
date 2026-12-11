@@ -67,7 +67,7 @@ function makeService(scenario: { finalUrl: string; status: number }, unlocked = 
   const service = new HealthService({
     windowFactory: factory,
     sessionPort,
-    shell: { openExternal: () => Promise.resolve() },
+    shell: { openExternal: () => Promise.resolve(), openPath: () => Promise.resolve() },
     logger,
     clock,
     audit: {

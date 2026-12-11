@@ -20,7 +20,7 @@ async function setup() {
   const account = await store.add({ label: 'Aaa', url: 'https://a.example' });
   const windowFactory = new FakeWindowFactory();
   const registry = new WindowRegistry();
-  const shell: ShellPort = { openExternal: () => Promise.resolve() };
+  const shell: ShellPort = { openExternal: () => Promise.resolve(), openPath: () => Promise.resolve() };
   return { ctx, account, windowFactory, registry, shell };
 }
 

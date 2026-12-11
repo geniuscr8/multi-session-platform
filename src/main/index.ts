@@ -39,6 +39,11 @@ import { TrayManager } from './system/tray.js';
 import { createNotificationAdapter } from './platform/notifications.js';
 import { NotificationService } from './system/notifications.js';
 import { HealthService, HealthScheduler } from './sessions/health.js';
+import { wipeAllData } from './system/wipe.js';
+import { isDevToolsShortcut } from './system/hardening.js';
+import { startCrashReporter } from './platform/shell.js';
+import { Menu } from 'electron';
+import type { AppChannelDeps } from './ipc/channels/app.js';
 import { createScreenAdapter } from './platform/screen.js';
 import { createWindowStateTracker } from './windows/windowState.js';
 import { registerPrivilegedSchemes, createFaviconProtocol } from './platform/protocol.js';
@@ -98,6 +103,7 @@ function createDashboard(): void {
     dashboard.focus();
     return;
   }
+  // DevTools blocking is registered per-window after creation below.
   if (dashboardDeps === null) return;
   dashboard = createDashboardWindow({
     windowFactory,
@@ -111,6 +117,9 @@ function createDashboard(): void {
   dashboard.onClosed(() => {
     dashboard = null;
   });
+  if (appAdapter.isPackaged()) {
+    dashboard.onBeforeInput((input) => isDevToolsShortcut(input));
+  }
 }
 
 appAdapter.onWindowAllClosed(() => {
@@ -256,6 +265,11 @@ void appAdapter.whenReady().then(async () => {
       await recreateEncryptedStores(holder, storeSetDeps, ark);
       config = await holder.config.get();
       hotkeyManager.reregister(config.hotkeys);
+      if (config.crashDumpsEnabled && !crashStarted) {
+        crashStarted = true;
+        await fs.mkdir(paths.crashesDir);
+        startCrashReporter(paths.crashesDir);
+      }
       closeWindow(lockWindow);
       lockWindow = null;
       createDashboard();
@@ -444,6 +458,31 @@ void appAdapter.whenReady().then(async () => {
     logger,
   });
   const emailCopy = new EmailCopyService({ clipboard: createClipboardAdapter() });
+  let crashStarted = false;
+  const appChannels: AppChannelDeps = {
+    app: appAdapter,
+    paths,
+    wipeAll: () => wipeAllData({ fs, logger, paths }),
+    isUnlocked: () => lockState.isUnlocked(),
+    closeAllWindows: () => {
+      registry.closeAll();
+      closeWindow(dashboard);
+      dashboard = null;
+      closeWindow(lockWindow);
+      lockWindow = null;
+      closeWindow(setupWindow);
+      setupWindow = null;
+    },
+    quitAfterWipe: () => {
+      quitting = true;
+      trayManager.destroy();
+      appAdapter.quit();
+    },
+    openCrashesFolder: async () => {
+      await fs.mkdir(paths.crashesDir);
+      await shell.openPath(paths.crashesDir);
+    },
+  };
   const screenAdapter = createScreenAdapter();
   const windowStateTracker = createWindowStateTracker({
     screen: screenAdapter,
@@ -494,6 +533,7 @@ void appAdapter.whenReady().then(async () => {
     lock,
     health: healthService,
     auditLog,
+    appChannels,
     hotkeys: hotkeyManager,
     onAccountsChanged: () => {
       void trayManager.refresh();
@@ -506,6 +546,9 @@ void appAdapter.whenReady().then(async () => {
     audit: auditHook,
   });
 
+  if (appAdapter.isPackaged()) {
+    Menu.setApplicationMenu(null);
+  }
   const autoLock = createAutoLock({
     power: createPowerAdapter(),
     isUnlocked: () => lockState.isUnlocked(),

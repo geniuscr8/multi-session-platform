@@ -68,7 +68,12 @@ export const validators: ValidatorMap = {
   'app:getVersion': emptyPayload(),
   'app:getPaths': emptyPayload(),
   'app:quit': emptyPayload(),
-  'app:wipeAll': stubValidator(),
+  'app:wipeAll': (payload) => {
+    const rec = keysOk(payload, ['confirm']);
+    if (rec === null || typeof rec['confirm'] !== 'string') return invalid();
+    return { ok: true, value: { confirm: rec['confirm'] } };
+  },
+  'app:openCrashesFolder': emptyPayload(),
   // lock
   'lock:status': emptyPayload(),
   'lock:setup': (payload) => {

@@ -73,7 +73,7 @@ export function createWindowFactory(): WindowFactoryPort {
         },
         onBeforeInput: (cb) => {
           win.webContents.on('before-input-event', (event, input) => {
-            if (cb({ key: input.key, control: input.control, meta: input.meta, alt: input.alt })) {
+            if (cb({ key: input.key, control: input.control, meta: input.meta, alt: input.alt, shift: input.shift })) {
               event.preventDefault();
             }
           });

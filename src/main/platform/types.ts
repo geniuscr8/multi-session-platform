@@ -103,6 +103,7 @@ export interface ContentsLike {
 
 export interface ShellPort {
   openExternal(url: string): Promise<void>;
+  openPath(path: string): Promise<void>;
 }
 
 export interface SessionPort {
@@ -144,7 +145,7 @@ export interface WindowHandle {
   /** Return true from cb to prevent the close (e.g. close-to-tray). */
   onCloseAttempt(cb: () => boolean): void;
   /** Return true from cb to prevent the input (e.g. Ctrl+0 zoom reset). */
-  onBeforeInput(cb: (input: { key: string; control: boolean; meta: boolean; alt: boolean }) => boolean): void;
+  onBeforeInput(cb: (input: { key: string; control: boolean; meta: boolean; alt: boolean; shift: boolean }) => boolean): void;
 }
 
 export interface DisplayLike {

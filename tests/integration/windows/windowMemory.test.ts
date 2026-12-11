@@ -28,7 +28,7 @@ describe('window geometry restore (plan Phase 13)', () => {
 
     const windowFactory = new FakeWindowFactory();
     const registry = new WindowRegistry();
-    const shell: ShellPort = { openExternal: () => Promise.resolve() };
+    const shell: ShellPort = { openExternal: () => Promise.resolve(), openPath: () => Promise.resolve() };
     openAccountWindow(updated, {
       windowFactory, registry, logger: ctx.logger, shell, config: defaultConfig(), screen,
     });
@@ -53,7 +53,7 @@ describe('window geometry restore (plan Phase 13)', () => {
     const updated = await store.get(account.id);
     const windowFactory = new FakeWindowFactory();
     const registry = new WindowRegistry();
-    const shell: ShellPort = { openExternal: () => Promise.resolve() };
+    const shell: ShellPort = { openExternal: () => Promise.resolve(), openPath: () => Promise.resolve() };
     openAccountWindow(updated, {
       windowFactory, registry, logger: ctx.logger, shell, config: defaultConfig(), screen,
     });

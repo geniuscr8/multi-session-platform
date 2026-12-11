@@ -19,6 +19,7 @@ import { LockStateMachine } from '../../src/main/security/lockState.js';
 import { createLockService } from '../../src/main/security/lockService.js';
 import { EmailCopyService } from '../../src/main/features/emailCopy.js';
 import { AuditLog } from '../../src/main/system/auditLog.js';
+import { wipeAllData } from '../../src/main/system/wipe.js';
 import { STORE_KEY_LABELS } from '../../src/shared/constants.js';
 import { HealthService } from '../../src/main/sessions/health.js';
 import { FakeClipboard } from './fakes.js';
@@ -137,10 +138,11 @@ export function makeIpcHarness() {
       clearTimeout: () => undefined,
     },
   });
+  const wipeCalls = { closed: 0, quitAfter: 0, crashesOpened: [] as string[] };
   const health = new HealthService({
     windowFactory: new FakeWindowFactory(),
     sessionPort,
-    shell: { openExternal: () => Promise.resolve() },
+    shell: { openExternal: () => Promise.resolve(), openPath: () => Promise.resolve() },
     logger: ctx.logger,
     clock: ctx.clock,
     audit: auditHook,
@@ -190,6 +192,15 @@ export function makeIpcHarness() {
     clock: ctx.clock,
     audit: auditHook,
     auditLog,
+    appChannels: {
+      app,
+      paths: ctx.paths,
+      wipeAll: () => wipeAllData({ fs: ctx.fs, logger: ctx.logger, paths: ctx.paths }),
+      isUnlocked: () => lockState.isUnlocked(),
+      closeAllWindows: () => { wipeCalls.closed += 1; },
+      quitAfterWipe: () => { wipeCalls.quitAfter += 1; },
+      openCrashesFolder: () => { wipeCalls.crashesOpened.push(ctx.paths.crashesDir); return Promise.resolve(); },
+    },
   });
-  return { ipc, app, audit, ctx, holder, accounts: holder.accounts, groups: holder.groups, config: holder.config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState, clipboard, scheduledClears, emailCopy, externalOpened, auditLog, hotkeyPort, hotkeyManager, hotkeyCalls };
+  return { ipc, app, audit, ctx, holder, accounts: holder.accounts, groups: holder.groups, config: holder.config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState, clipboard, scheduledClears, emailCopy, externalOpened, auditLog, hotkeyPort, hotkeyManager, hotkeyCalls, wipeCalls };
 }

@@ -19,6 +19,8 @@ const api: Api = {
     getVersion: () => invoke(CHANNELS.app.getVersion, {}),
     getPaths: () => invoke(CHANNELS.app.getPaths, {}),
     quit: () => invoke(CHANNELS.app.quit, {}),
+    wipeAll: (confirm) => invoke(CHANNELS.app.wipeAll, { confirm }),
+    openCrashesFolder: () => invoke(CHANNELS.app.openCrashesFolder, {}),
   },
   accounts: {
     list: () => invoke(CHANNELS.accounts.list, {}),

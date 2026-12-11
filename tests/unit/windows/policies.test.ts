@@ -69,7 +69,7 @@ class FakeContents implements ContentsLike {
 function makeDeps(overrides: Partial<PolicyDeps> = {}): PolicyDeps & { openedPopups: string[]; openedExternal: string[] } {
   const openedPopups: string[] = [];
   const openedExternal: string[] = [];
-  const shell: ShellPort = { openExternal: (url) => { openedExternal.push(url); return Promise.resolve(); } };
+  const shell: ShellPort = { openExternal: (url) => { openedExternal.push(url); return Promise.resolve(); }, openPath: () => Promise.resolve() };
   const fs = new FakeFileSystem();
   const clock = new FakeClock();
   const logger: Logger = createLogger({

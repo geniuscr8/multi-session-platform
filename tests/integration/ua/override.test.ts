@@ -21,7 +21,7 @@ async function setup(customUa: string | null) {
   const updated = await store.get(account.id);
   const windowFactory = new FakeWindowFactory();
   const registry = new WindowRegistry();
-  const shell: ShellPort = { openExternal: () => Promise.resolve() };
+  const shell: ShellPort = { openExternal: () => Promise.resolve(), openPath: () => Promise.resolve() };
   return { ctx, account: updated, windowFactory, registry, shell };
 }
 

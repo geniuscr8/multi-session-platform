@@ -163,7 +163,7 @@ export class FakeWindow implements WindowHandle {
   private eventCbs = new Map<string, Array<() => void>>();
   private loadCbs: Array<() => void> = [];
   private zoomCbs: Array<() => void> = [];
-  private beforeInputCb: ((input: { key: string; control: boolean; meta: boolean; alt: boolean }) => boolean) | null = null;
+  private beforeInputCb: ((input: { key: string; control: boolean; meta: boolean; alt: boolean; shift: boolean }) => boolean) | null = null;
   readonly fakeContents = new FakeContents();
   readonly contents = this.fakeContents as unknown as ContentsLike;
   constructor(public options: { width: number; height: number; x?: number; y?: number; title: string; preloadPath?: string; partition?: string; show?: boolean; javascript?: boolean }) {}
@@ -244,10 +244,13 @@ export class FakeWindow implements WindowHandle {
   emitZoomChanged(): void {
     for (const cb of this.zoomCbs) cb();
   }
-  onBeforeInput(cb: (input: { key: string; control: boolean; meta: boolean; alt: boolean }) => boolean): void {
+  onBeforeInput(cb: (input: { key: string; control: boolean; meta: boolean; alt: boolean; shift: boolean }) => boolean): void {
     this.beforeInputCb = cb;
   }
-  emitBeforeInput(input: { key: string; control: boolean; meta: boolean; alt: boolean }): boolean {
+  emitBeforeInput(input: { key: string; control: boolean; meta: boolean; alt: boolean; shift?: boolean }): boolean {
+    return this.beforeInputCb?.({ shift: false, ...input }) ?? false;
+  }
+  emitBeforeInputRaw(input: { key: string; control: boolean; meta: boolean; alt: boolean; shift: boolean }): boolean {
     return this.beforeInputCb?.(input) ?? false;
   }
   readonly sent: Array<{ channel: string; payload: unknown }> = [];

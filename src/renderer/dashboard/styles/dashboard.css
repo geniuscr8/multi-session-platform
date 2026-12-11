@@ -1084,3 +1084,20 @@
   align-items: center;
   gap: 12px;
 }
+
+.danger-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.danger-title {
+  margin-top: 10px;
+  color: var(--danger);
+}
+
+.wipe-confirm {
+  width: 100%;
+  max-width: 420px;
+}

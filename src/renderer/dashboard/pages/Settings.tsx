@@ -9,11 +9,15 @@ interface SettingsProps {
   config: Config;
   onSave: (patch: Partial<Config>) => Promise<void>;
   onBack: () => void;
+  onWipeAll: (confirm: string) => Promise<void>;
+  onOpenCrashesFolder: () => void;
 }
 
 const ACCENT_PRESETS = ['#6c8cff', '#a855f7', '#34d399', '#f59e0b', '#f16a6a', '#38bdf8'];
 
-export function Settings({ config, onSave, onBack }: SettingsProps) {
+export function Settings({ config, onSave, onBack, onWipeAll, onOpenCrashesFolder }: SettingsProps) {
+  const [wipeArmed, setWipeArmed] = useState(false);
+  const [wipePhrase, setWipePhrase] = useState('');
   const [capturing, setCapturing] = useState<HotkeyField | null>(null);
   const [captureError, setCaptureError] = useState<string | null>(null);
   const save = (patch: Partial<Config>): void => {
@@ -180,6 +184,62 @@ export function Settings({ config, onSave, onBack }: SettingsProps) {
             Website icons (favicons) — fetched from each site you open, stored under random names
           </span>
         </label>
+      </section>
+
+      <section class="panel settings-section danger-zone">
+        <h2 class="panel-title">Advanced</h2>
+        <label class="check">
+          <input
+            type="checkbox"
+            checked={config.crashDumpsEnabled}
+            onChange={(e) => save({ crashDumpsEnabled: e.currentTarget.checked })}
+          />
+          <span>Local crash dumps (may contain memory contents; never uploaded)</span>
+        </label>
+        <button type="button" class="btn" onClick={onOpenCrashesFolder}>
+          Open crashes folder
+        </button>
+        <h2 class="panel-title danger-title">Danger zone</h2>
+        <p class="muted field-note">
+          Wipe all data permanently deletes accounts, settings, audit log, backups, and every saved
+          site session. Logs are kept. The app will quit afterwards.
+        </p>
+        {!wipeArmed ? (
+          <button type="button" class="btn btn-danger" onClick={() => setWipeArmed(true)}>
+            Wipe all data…
+          </button>
+        ) : (
+          <div class="wipe-confirm">
+            <label class="field">
+              <span>Type WIPE-ALL-DATA to confirm</span>
+              <input
+                value={wipePhrase}
+                onInput={(e) => setWipePhrase(e.currentTarget.value)}
+                aria-label="Type WIPE-ALL-DATA to confirm"
+              />
+            </label>
+            <div class="modal-actions">
+              <button
+                type="button"
+                class="btn"
+                onClick={() => {
+                  setWipeArmed(false);
+                  setWipePhrase('');
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                class="btn btn-danger-solid"
+                disabled={wipePhrase !== 'WIPE-ALL-DATA'}
+                onClick={() => void onWipeAll(wipePhrase)}
+              >
+                Wipe everything
+              </button>
+            </div>
+          </div>
+        )}
       </section>
     </main>
   );
