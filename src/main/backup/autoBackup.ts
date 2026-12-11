@@ -250,13 +250,14 @@ export class BackupService {
     const kept: BackupInfo[] = [];
     for (const entry of entries) {
       const file = join(paths.backupsDir, entry.filename);
-      let ok = false;
-      try {
-        const bytes = await fs.readBytes(file);
-        ok = bundleChecksum(bytes) === entry.checksum;
-      } catch {
-        ok = false;
-      }
+      const ok = await (async (): Promise<boolean> => {
+        try {
+          const bytes = await fs.readBytes(file);
+          return bundleChecksum(bytes) === entry.checksum;
+        } catch {
+          return false;
+        }
+      })();
       if (ok) {
         kept.push(entry);
         continue;
