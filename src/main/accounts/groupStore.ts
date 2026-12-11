@@ -3,7 +3,7 @@ import type { Logger } from '../system/logger.js';
 import type { AppPaths } from '../system/paths.js';
 import { validateGroup, validateGroupList } from './validation.js';
 import type { RecoveryRegistry } from './recovery.js';
-import { anyExists, createJsonStore, type JsonStore, type StoreEncryption } from './store.js';
+import { createJsonStore, type JsonStore, type StoreEncryption } from './store.js';
 import { AppError } from '../../shared/errors.js';
 import type { Group } from '../../shared/types.js';
 
@@ -70,11 +70,9 @@ export function createGroupStore(deps: GroupStoreDeps): GroupStore {
     ...(deps.encryption !== undefined ? { encryption: deps.encryption } : {}),
     ...(deps.guardLocked !== undefined ? { lockedWhen: deps.guardLocked } : {}),
     // Groups have canonical seeded defaults: a missing groups file is a
-    // first-run seed unless encrypted accounts already exist (then a
-    // missing groups.enc means deletion/corruption). Checking plaintext
-    // accounts here would break fresh profiles where accounts are used
-    // before groups are ever loaded.
-    hasOtherArtifacts: anyExists(fs, [paths.accountsEncFile]),
+    // first-run seed regardless of load order (a deleted groups.enc
+    // reseeds; .bak recovery still applies first when backups exist).
+    hasOtherArtifacts: () => Promise.resolve(false),
   });
 
   return {

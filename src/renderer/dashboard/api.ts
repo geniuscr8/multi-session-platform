@@ -1,5 +1,5 @@
 import type { ErrorCode } from '../../shared/errorCodes.js';
-import type { Account, AccountPatch, AuditListResult, BackupInfo, BackupRestoreResult, BackupVerifyResult, BulkOpenResult, Config, CrashHistoryInfo, Group, IpcResult, Template, Workspace, WorkspaceOpenResult } from '../../shared/types.js';
+import type { Account, AccountPatch, AuditListResult, BackupInfo, BackupRestoreResult, BackupVerifyResult, BulkOpenResult, Config, CrashHistoryInfo, DiagnosticsSnapshot, Group, IntegrityCleanResult, IntegrityReport, IpcResult, Template, Workspace, WorkspaceOpenResult } from '../../shared/types.js';
 
 /** Typed error thrown by the renderer API wrapper on `ok: false`. */
 export class ApiError extends Error {
@@ -87,6 +87,15 @@ export const api = {
     crashHistory: (): Promise<CrashHistoryInfo> => unwrap(window.api.recovery.crashHistory()),
     reopenLastSession: (input: { ids?: string[]; ignore?: boolean }): Promise<WorkspaceOpenResult> =>
       unwrap(window.api.recovery.reopenLastSession(input)),
+  },
+  integrity: {
+    run: (): Promise<IntegrityReport> => unwrap(window.api.integrity.run()),
+    report: (): Promise<IntegrityReport> => unwrap(window.api.integrity.report()),
+    cleanOrphans: (): Promise<IntegrityCleanResult> => unwrap(window.api.integrity.cleanOrphans()),
+    dismissHealReport: (): Promise<null> => unwrap(window.api.integrity.dismissHealReport()),
+  },
+  diagnostics: {
+    snapshot: (): Promise<DiagnosticsSnapshot> => unwrap(window.api.diagnostics.snapshot()),
   },
   audit: {
     list: (query: { range?: 'today' | '7d' | '30d' | 'all'; types?: string[]; subjectId?: string | null; page?: number }): Promise<AuditListResult> =>

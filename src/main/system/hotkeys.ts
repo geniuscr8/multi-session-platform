@@ -72,6 +72,11 @@ export function validateHotkeyPair(
 
 export class HotkeyManager {
   private current: Config['hotkeys'] | null = null;
+  private failures: HotkeyFailure[] = [];
+
+  get lastFailures(): HotkeyFailure[] {
+    return this.failures;
+  }
 
   constructor(private readonly deps: HotkeyManagerDeps) {}
 
@@ -101,6 +106,7 @@ export class HotkeyManager {
     const failures: HotkeyFailure[] = [];
     this.attempt('openDashboard', hotkeys.openDashboard, failures);
     this.attempt('openPalette', hotkeys.openPalette, failures);
+    this.failures = failures;
     if (failures.length === 0) this.current = { ...hotkeys };
     for (const failure of failures) {
       this.deps.logger.warn('hotkeys.register', 'registration failed', {

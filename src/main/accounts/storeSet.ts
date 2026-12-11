@@ -31,6 +31,8 @@ export interface StoreSetDeps {
   paths: AppPaths;
   random: RandomSource;
   guardLocked?: () => boolean;
+  /** Runs after plaintext migration, before stores are recreated (self-heal). */
+  onMigrated?: (ark: Uint8Array) => Promise<void>;
 }
 
 export class StoreSetHolder {
@@ -118,6 +120,7 @@ export async function recreateEncryptedStores(
 ): Promise<StoreSet> {
   const { fs, paths, random } = deps;
   await migrateAllStores({ fs, random, paths, ark });
+  await deps.onMigrated?.(ark);
 
   const set = createStoreSet(deps, { ark });
   holder.set(set);

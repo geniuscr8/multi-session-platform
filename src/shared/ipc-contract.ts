@@ -11,6 +11,8 @@ import type {
   NotificationEvent,
   BulkOpenResult,
   BackupInfo,
+  IntegrityCleanResult,
+  IntegrityReport,
   BackupRestoreResult,
   BackupVerifyResult,
   CrashHistoryInfo,
@@ -89,6 +91,7 @@ export const CHANNELS = {
     run: 'integrity:run',
     cleanOrphans: 'integrity:cleanOrphans',
     report: 'integrity:report',
+    dismissHealReport: 'integrity:dismissHealReport',
   },
   templates: {
     list: 'templates:list',
@@ -182,9 +185,10 @@ export interface RequestMap {
   // diagnostics
   'diagnostics:snapshot': StubRequest;
   // integrity
-  'integrity:run': StubRequest;
-  'integrity:cleanOrphans': StubRequest;
-  'integrity:report': StubRequest;
+  'integrity:run': Record<string, never>;
+  'integrity:cleanOrphans': Record<string, never>;
+  'integrity:report': Record<string, never>;
+  'integrity:dismissHealReport': Record<string, never>;
   // templates
   'templates:list': Record<string, never>;
   'templates:add': { label: string; accountIds: string[]; staggerMs?: number };
@@ -262,9 +266,10 @@ export interface ResponseMap {
   // diagnostics
   'diagnostics:snapshot': DiagnosticsSnapshot;
   // integrity
-  'integrity:run': StubResponse;
-  'integrity:cleanOrphans': StubResponse;
-  'integrity:report': StubResponse;
+  'integrity:run': IntegrityReport;
+  'integrity:cleanOrphans': IntegrityCleanResult;
+  'integrity:report': IntegrityReport;
+  'integrity:dismissHealReport': StubResponse;
   // templates
   'templates:list': Template[];
   'templates:add': Template;

@@ -3,7 +3,7 @@ import type { Logger } from '../system/logger.js';
 import type { AppPaths } from '../system/paths.js';
 import { validateConfig } from './validation.js';
 import type { RecoveryRegistry } from './recovery.js';
-import { anyExists, createJsonStore, type JsonStore, type StoreEncryption } from './store.js';
+import { createJsonStore, type JsonStore, type StoreEncryption } from './store.js';
 import { AppError } from '../../shared/errors.js';
 import { defaultConfig, type Config } from '../../shared/types.js';
 
@@ -75,10 +75,9 @@ export function createConfigStore(deps: ConfigStoreDeps): ConfigStore {
     defaults: () => defaultConfig(),
     ...(deps.encryption !== undefined ? { encryption: deps.encryption } : {}),
     ...(deps.guardLocked !== undefined ? { lockedWhen: deps.guardLocked } : {}),
-    // Config has canonical defaults: a missing config file falls back to
-    // defaults unless encrypted accounts already exist (then a missing
-    // config.enc means deletion/corruption). See groupStore.ts.
-    hasOtherArtifacts: anyExists(fs, [paths.accountsEncFile]),
+    // Config has canonical defaults: a missing config file falls back
+    // to defaults regardless of load order (.bak recovery applies first).
+    hasOtherArtifacts: () => Promise.resolve(false),
   });
 
   return {

@@ -15,6 +15,8 @@ import type { WorkspaceService } from '../features/workspaces.js';
 import type { TemplateService } from '../features/templates.js';
 import type { BackupService } from '../backup/autoBackup.js';
 import type { RestoreService } from '../backup/restore.js';
+import type { IntegrityService } from '../backup/integrity.js';
+import type { DiagnosticsService } from '../features/diagnostics.js';
 import type { RecoveryChannelDeps } from './channels/recovery.js';
 import type { BulkOpenResult } from '../../shared/types.js';
 import type { AppChannelDeps } from './channels/app.js';
@@ -62,6 +64,8 @@ export interface IpcDependencies {
   templates: TemplateService;
   backup: BackupService;
   restore: RestoreService;
+  integrity: IntegrityService;
+  diagnostics: DiagnosticsService;
   crashRecovery: RecoveryChannelDeps;
   openMany: (ids: string[]) => Promise<BulkOpenResult>;
   appChannels: AppChannelDeps;
@@ -97,17 +101,8 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
   });
   registerAuditChannels(handle, { auditLog: deps.auditLog });
   registerBackupChannels(handle, { backup: deps.backup, restore: deps.restore });
-  registerDiagnosticsChannels(handle, {
-    app: deps.app,
-    perf: deps.perf,
-    registry: deps.registry,
-    accounts: deps.accounts,
-    groups: deps.groups,
-    recovery: deps.recovery,
-    clock: deps.clock,
-    startedAtMs: deps.startedAtMs,
-  });
-  registerIntegrityChannels(handle);
+  registerDiagnosticsChannels(handle, { diagnostics: deps.diagnostics });
+  registerIntegrityChannels(handle, { integrity: deps.integrity });
   registerTemplatesChannels(handle, { templates: deps.templates });
   registerWorkspacesChannels(handle, { workspaces: deps.workspaces });
   registerUpdateChannels(handle);

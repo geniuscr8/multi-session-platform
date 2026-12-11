@@ -152,6 +152,19 @@ export class HealthScheduler {
   private running = false;
   private stopped = false;
   private readonly nextDueById = new Map<string, number>();
+  private lastRunAtMsValue: number | null = null;
+
+  get lastRunAtMs(): number | null {
+    return this.lastRunAtMsValue;
+  }
+
+  nextRunAtMs(): number | null {
+    let min: number | null = null;
+    for (const due of this.nextDueById.values()) {
+      min = min === null ? due : Math.min(min, due);
+    }
+    return min;
+  }
 
   constructor(private readonly deps: HealthSchedulerDeps) {}
 
@@ -199,6 +212,7 @@ export class HealthScheduler {
         if (this.stopped || !this.deps.isUnlocked()) break;
         if (index > 0) await sleep(5_000);
         await this.deps.service.checkAccount(account);
+        this.lastRunAtMsValue = Date.now();
         this.nextDueById.set(
           account.id,
           Date.now() + this.intervalMsFor(config.healthCheckMinutes),

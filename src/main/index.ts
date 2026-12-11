@@ -41,6 +41,9 @@ import { NotificationService } from './system/notifications.js';
 import { HealthService, HealthScheduler } from './sessions/health.js';
 import { BackupService, AutoBackupScheduler } from './backup/autoBackup.js';
 import { RestoreService } from './backup/restore.js';
+import { SelfHealService } from './backup/selfHeal.js';
+import { IntegrityService } from './backup/integrity.js';
+import { DiagnosticsService } from './features/diagnostics.js';
 import { CrashRecordService } from './system/crashRecord.js';
 import { AppError } from '../shared/errors.js';
 import { WorkspaceService } from './features/workspaces.js';
@@ -180,6 +183,8 @@ void appAdapter.whenReady().then(async () => {
   const registry = new WindowRegistry();
   const screenAdapter = createScreenAdapter();
   let healthScheduler: HealthScheduler | null = null;
+  let healServiceRef: SelfHealService | null = null;
+  let integrityServiceRef: IntegrityService | null = null;
   let backupScheduler: AutoBackupScheduler | null = null;
   const keyCache = new KeyCache();
   const crashRecord = new CrashRecordService({
@@ -221,6 +226,9 @@ void appAdapter.whenReady().then(async () => {
     paths,
     random: createRandomSource(),
     guardLocked,
+    onMigrated: async () => {
+      await healServiceRef?.runHealing();
+    },
   };
   const holder = new StoreSetHolder(createStoreSet(storeSetDeps, null));
   let config = configuredAtBoot ? defaultConfig() : await holder.config.get();
@@ -312,6 +320,7 @@ void appAdapter.whenReady().then(async () => {
       crashRecord.resume();
       healthScheduler?.start();
       backupScheduler?.start();
+      void integrityServiceRef?.runIntegrityCheck().catch(() => undefined);
     },
     onSetupCompleted: () => {
       closeWindow(setupWindow);
@@ -515,6 +524,59 @@ void appAdapter.whenReady().then(async () => {
     config: () => holder.config,
     registry,
   });
+  const storeKeyFor = (store: 'accounts' | 'groups' | 'config' | 'workspaces' | 'templates'): Uint8Array => {
+    try {
+      return keyCache.getStoreKey(STORE_KEY_LABELS[store]);
+    } catch {
+      throw new AppError('LOCK_APP_LOCKED');
+    }
+  };
+  const healService = new SelfHealService({
+    fs,
+    random: createRandomSource(),
+    clock,
+    logger,
+    paths,
+    audit: auditHook,
+    recovery,
+    backup: backupService,
+    descriptors: IntegrityService.descriptors(paths, clock),
+    getKeyForStore: storeKeyFor,
+  });
+  healServiceRef = healService;
+  const integrityService = new IntegrityService({
+    fs,
+    random: createRandomSource(),
+    clock,
+    logger,
+    paths,
+    audit: auditHook,
+    backup: backupService,
+    heal: healService,
+    descriptors: IntegrityService.descriptors(paths, clock),
+    getKeyForStore: storeKeyFor,
+    getPartitionKeys: () => holder.accounts.list().then((list) => list.map((a) => a.partitionKey)),
+  });
+  integrityServiceRef = integrityService;
+  const diagnosticsService = new DiagnosticsService({
+    app: appAdapter,
+    perf,
+    registry,
+    recovery,
+    integrity: integrityService,
+    backup: backupService,
+    hotkeys: hotkeyManager,
+    healthScheduler,
+    adblock: adblockService,
+    clock,
+    startedAtMs,
+    electronVersion: process.versions.electron ?? '',
+    nodeVersion: process.versions.node ?? '',
+    counts: async () => ({
+      accounts: (await holder.accounts.list()).length,
+      groups: (await holder.groups.list()).length,
+    }),
+  });
   const healthService = new HealthService({
     windowFactory,
     sessionPort: createSessionAdapter(),
@@ -672,6 +734,8 @@ void appAdapter.whenReady().then(async () => {
     auditLog,
     backup: backupService,
     restore: restoreService,
+    integrity: integrityService,
+    diagnostics: diagnosticsService,
     crashRecovery: {
       crashRecord,
       getAccount: (id) => holder.accounts.get(id),

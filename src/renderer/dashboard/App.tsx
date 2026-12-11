@@ -16,6 +16,9 @@ import { RecoveryPrompt } from './components/RecoveryPrompt.js';
 import { Toast } from './components/Toast.js';
 import { Settings } from './pages/Settings.js';
 import { AuditLogPage } from './pages/AuditLogPage.js';
+import { StoragePage } from './pages/StoragePage.js';
+import { DiagnosticsPage } from './pages/DiagnosticsPage.js';
+import { HealReportModal } from './components/HealReportModal.js';
 import { navigate, route } from './router.js';
 import { applyVisibleReorder, rangeBetween } from './dashboardData.js';
 import {
@@ -34,7 +37,7 @@ import {
   visibleAccounts,
 } from './state.js';
 import { applyTheme } from '../shared/theme.js';
-import type { Account, AccountPatch, Config, Template, Workspace, WorkspaceSlot } from '../../shared/types.js';
+import type { Account, AccountPatch, Config, HealEvent, Template, Workspace, WorkspaceSlot } from '../../shared/types.js';
 import type { ComponentProps, ComponentType } from 'preact';
 import type { CommandPalette as CommandPaletteComponent } from './components/CommandPalette.js';
 
@@ -47,6 +50,7 @@ export function App() {
   const [settingsAccount, setSettingsAccount] = useState<Account | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [crashEntries, setCrashEntries] = useState<WorkspaceSlot[] | null>(null);
+  const [healEvents, setHealEvents] = useState<HealEvent[] | null>(null);
   const [recoveryBusy, setRecoveryBusy] = useState(false);
   const [PaletteComp, setPaletteComp] = useState<ComponentType<PaletteProps> | null>(null);
 
@@ -90,6 +94,12 @@ export function App() {
         if (history.crashedLastRun && history.entries.length > 0) {
           setCrashEntries(history.entries);
         }
+      })
+      .catch(() => undefined);
+    api.integrity
+      .report()
+      .then((report) => {
+        if (report.healEvents.length > 0) setHealEvents(report.healEvents);
       })
       .catch(() => undefined);
     api.settings
@@ -488,7 +498,38 @@ export function App() {
       >
         Audit log
       </button>
-      {route.value === 'audit' ? (
+      <button
+        type="button"
+        class="btn btn-ghost header-settings-btn"
+        onClick={() => navigate('storage')}
+      >
+        Storage
+      </button>
+      <button
+        type="button"
+        class="btn btn-ghost header-settings-btn"
+        onClick={() => navigate('diagnostics')}
+      >
+        Diagnostics
+      </button>
+      {healEvents !== null ? (
+        <HealReportModal
+          events={healEvents}
+          dataLoss={healEvents.some((e) => e.dataLoss)}
+          onDismiss={() => {
+            setHealEvents(null);
+            void api.integrity.dismissHealReport().catch(() => undefined);
+          }}
+        />
+      ) : null}
+      {route.value === 'diagnostics' ? (
+        <DiagnosticsPage
+          onBack={() => navigate('dashboard')}
+          onOpenStorage={() => navigate('storage')}
+        />
+      ) : route.value === 'storage' ? (
+        <StoragePage onBack={() => navigate('dashboard')} />
+      ) : route.value === 'audit' ? (
         <AuditLogPage onBack={() => navigate('dashboard')} />
       ) : route.value === 'settings' && config.value !== null ? (
         <Settings

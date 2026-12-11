@@ -313,6 +313,49 @@ export interface CrashHistoryInfo {
   entries: WorkspaceSlot[];
 }
 
+export interface HealEvent {
+  store: string;
+  source: string;
+  dataLoss: boolean;
+  at: string;
+}
+
+export interface IntegrityStoreStatus {
+  store: string;
+  status: 'ok' | 'healed' | 'corrupt' | 'missing';
+}
+
+export interface IntegrityBackupStatus {
+  filename: string;
+  status: 'ok' | 'corrupt';
+}
+
+export interface IntegrityPartitionStatus {
+  partitionKey: string;
+  orphan: boolean;
+  sizeBytes: number;
+}
+
+export interface IntegrityReport {
+  runAt: string | null;
+  stores: IntegrityStoreStatus[];
+  backups: IntegrityBackupStatus[];
+  partitions: IntegrityPartitionStatus[];
+  warnings: string[];
+  healEvents: HealEvent[];
+  dataLoss: boolean;
+  sizes: {
+    storesBytes: number;
+    backupsBytes: number;
+    partitionsBytes: number;
+    totalBytes: number;
+  };
+}
+
+export interface IntegrityCleanResult {
+  deleted: string[];
+}
+
 export interface BackupRestoreResult {
   restoredAccounts: number;
   renamed: string[];
@@ -339,15 +382,28 @@ export interface LockStatusInfo {
   recoveryRequired: boolean;
 }
 
-/** Partial diagnostics snapshot (Phase 8); expanded in Phase 29. */
+/** Full diagnostics snapshot (plan Phase 29). Redacted: counts only, never labels/IDs/keys/URLs/emails. */
 export interface DiagnosticsSnapshot {
   version: string;
+  electron: string;
+  node: string;
+  packaged: boolean;
   uptimeSeconds: number;
   memoryTotalMb: number;
   memoryByType: Record<string, number>;
   openSessions: number;
   accountsCount: number;
   groupsCount: number;
+  stores: { name: string; status: string }[];
+  backups: { count: number; lastCreatedAt: string | null; lastVerifiedAt: string | null };
+  partitions: { count: number; orphans: number };
+  hotkeys: {
+    bindings: { openDashboard: string; openPalette: string } | null;
+    failures: { name: string; accelerator: string; reason: string }[];
+  };
+  health: { lastRunAt: string | null; nextRunAt: string | null };
+  update: { status: string };
+  adblock: { listsCached: boolean; lastRefreshMs: number | null };
   recoveryRequired: boolean;
   warnings: string[];
 }
@@ -433,6 +489,15 @@ export interface Api {
   recovery: {
     crashHistory: () => Promise<IpcResult<CrashHistoryInfo>>;
     reopenLastSession: (input: { ids?: string[]; ignore?: boolean }) => Promise<IpcResult<WorkspaceOpenResult>>;
+  };
+  integrity: {
+    run: () => Promise<IpcResult<IntegrityReport>>;
+    report: () => Promise<IpcResult<IntegrityReport>>;
+    cleanOrphans: () => Promise<IpcResult<IntegrityCleanResult>>;
+    dismissHealReport: () => Promise<IpcResult<null>>;
+  };
+  diagnostics: {
+    snapshot: () => Promise<IpcResult<DiagnosticsSnapshot>>;
   };
   audit: {
     list: (query: {

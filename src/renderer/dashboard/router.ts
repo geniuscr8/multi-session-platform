@@ -1,7 +1,7 @@
 import { signal } from '@preact/signals';
 
 /** Signal-based router (plan Phase 10): dashboard ⇄ settings. */
-export type Route = 'dashboard' | 'settings' | 'audit';
+export type Route = 'dashboard' | 'settings' | 'audit' | 'storage' | 'diagnostics';
 
 export const route = signal<Route>('dashboard');
 

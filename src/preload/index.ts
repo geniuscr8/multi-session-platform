@@ -84,6 +84,15 @@ const api: Api = {
     crashHistory: () => invoke(CHANNELS.recovery.crashHistory, {}),
     reopenLastSession: (input) => invoke(CHANNELS.recovery.reopenLastSession, input),
   },
+  integrity: {
+    run: () => invoke(CHANNELS.integrity.run, {}),
+    report: () => invoke(CHANNELS.integrity.report, {}),
+    cleanOrphans: () => invoke(CHANNELS.integrity.cleanOrphans, {}),
+    dismissHealReport: () => invoke(CHANNELS.integrity.dismissHealReport, {}),
+  },
+  diagnostics: {
+    snapshot: () => invoke(CHANNELS.diagnostics.snapshot, {}),
+  },
   audit: {
     list: (query) => invoke(CHANNELS.audit.list, query),
   },

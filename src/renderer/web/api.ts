@@ -300,6 +300,25 @@ export function createWebApi(storage: KeyValueStorage = window.localStorage): Ap
       crashHistory: () => Promise.resolve(ok({ crashedLastRun: false, entries: [] })),
       reopenLastSession: () => Promise.resolve(notReady()),
     },
+    integrity: {
+      run: () => Promise.resolve(notReady()),
+      report: () =>
+        Promise.resolve(ok({
+          runAt: null,
+          stores: [],
+          backups: [],
+          partitions: [],
+          warnings: [],
+          healEvents: [],
+          dataLoss: false,
+          sizes: { storesBytes: 0, backupsBytes: 0, partitionsBytes: 0, totalBytes: 0 },
+        })),
+      cleanOrphans: () => Promise.resolve(notReady()),
+      dismissHealReport: () => Promise.resolve(ok(null)),
+    },
+    diagnostics: {
+      snapshot: () => Promise.resolve(notReady()),
+    },
     audit: {
       list: () => Promise.resolve(ok({ entries: [], total: 0 })),
     },

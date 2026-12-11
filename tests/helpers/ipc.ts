@@ -24,6 +24,11 @@ import { TemplateService, bulkOpenAccounts } from '../../src/main/features/templ
 import { BackupService } from '../../src/main/backup/autoBackup.js';
 import type { Account } from '../../src/shared/types.js';
 import { RestoreService } from '../../src/main/backup/restore.js';
+import { SelfHealService } from '../../src/main/backup/selfHeal.js';
+import { IntegrityService } from '../../src/main/backup/integrity.js';
+import { DiagnosticsService } from '../../src/main/features/diagnostics.js';
+import { AdblockService } from '../../src/main/features/adblock.js';
+import { HealthScheduler } from '../../src/main/sessions/health.js';
 import { CrashRecordService } from '../../src/main/system/crashRecord.js';
 import { AppError } from '../../src/shared/errors.js';
 import { wipeAllData } from '../../src/main/system/wipe.js';
@@ -77,7 +82,11 @@ export class RecordingAudit implements AuditHook {
 export function makeIpcHarness() {
   const ctx = makeStorageContext();
   const app = new FakeApp();
+  let healServiceRef: SelfHealService | null = null;
   const storeSetDeps = {
+    onMigrated: async () => {
+      await healServiceRef?.runHealing();
+    },
     fs: ctx.fs,
     clock: ctx.clock,
     logger: ctx.logger,
@@ -224,6 +233,67 @@ export function makeIpcHarness() {
     registry,
     getKey: () => keyCache.getStoreKey(STORE_KEY_LABELS.lastSession),
   });
+  const storeKeyFor = (store: 'accounts' | 'groups' | 'config' | 'workspaces' | 'templates') => {
+    try {
+      return keyCache.getStoreKey(STORE_KEY_LABELS[store]);
+    } catch {
+      throw new AppError('LOCK_APP_LOCKED');
+    }
+  };
+  const healService = new SelfHealService({
+    fs: ctx.fs,
+    random: ctx.random,
+    clock: ctx.clock,
+    logger: ctx.logger,
+    paths: ctx.paths,
+    audit: auditHook,
+    recovery: ctx.recovery,
+    backup: backupService,
+    descriptors: IntegrityService.descriptors(ctx.paths, ctx.clock),
+    getKeyForStore: storeKeyFor,
+  });
+  healServiceRef = healService;
+  const integrityService = new IntegrityService({
+    fs: ctx.fs,
+    random: ctx.random,
+    clock: ctx.clock,
+    logger: ctx.logger,
+    paths: ctx.paths,
+    audit: auditHook,
+    backup: backupService,
+    heal: healService,
+    descriptors: IntegrityService.descriptors(ctx.paths, ctx.clock),
+    getKeyForStore: storeKeyFor,
+    getPartitionKeys: () => holder.accounts.list().then((list) => list.map((a) => a.partitionKey)),
+  });
+  const diagnosticsService = new DiagnosticsService({
+    app,
+    perf,
+    registry,
+    recovery: ctx.recovery,
+    integrity: integrityService,
+    backup: backupService,
+    hotkeys: hotkeyManager,
+    healthScheduler: null,
+    adblock: new AdblockService({
+      fs: ctx.fs,
+      clock: ctx.clock,
+      logger: ctx.logger,
+      paths: ctx.paths,
+      getConfig: () => holder.config.get(),
+      getSession: () => null,
+      createEngine: () => Promise.resolve({ enableInSession: () => undefined }),
+    }),
+    clock: ctx.clock,
+    startedAtMs: 0,
+    electronVersion: 'test-electron',
+    nodeVersion: 'test-node',
+    counts: async () => ({
+      accounts: (await holder.accounts.list()).length,
+      groups: (await holder.groups.list()).length,
+    }),
+  });
+  void HealthScheduler;
   const cleanupDeps = {
     registry,
     sessionPort,
@@ -268,6 +338,8 @@ export function makeIpcHarness() {
     templates,
     backup: backupService,
     restore: restoreService,
+    integrity: integrityService,
+    diagnostics: diagnosticsService,
     crashRecovery: {
       crashRecord,
       getAccount: (id) => holder.accounts.get(id),
@@ -295,5 +367,5 @@ export function makeIpcHarness() {
       openCrashesFolder: () => { wipeCalls.crashesOpened.push(ctx.paths.crashesDir); return Promise.resolve(); },
     },
   });
-  return { ipc, app, audit, ctx, holder, accounts: holder.accounts, groups: holder.groups, config: holder.config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState, clipboard, scheduledClears, emailCopy, externalOpened, auditLog, workspaces, templates, backupService, restoreService, crashRecord, openedAccounts, hotkeyPort, hotkeyManager, hotkeyCalls, wipeCalls };
+  return { ipc, app, audit, ctx, holder, accounts: holder.accounts, groups: holder.groups, config: holder.config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState, clipboard, scheduledClears, emailCopy, externalOpened, auditLog, workspaces, templates, backupService, restoreService, healService, integrityService, diagnosticsService, crashRecord, openedAccounts, hotkeyPort, hotkeyManager, hotkeyCalls, wipeCalls };
 }

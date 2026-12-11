@@ -1202,3 +1202,39 @@
   max-height: 240px;
   overflow-y: auto;
 }
+
+.heal-list {
+  margin: 12px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.storage-sizes,
+.storage-status {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.storage-sizes li {
+  display: flex;
+  justify-content: space-between;
+  max-width: 420px;
+}
+
+.storage-warnings {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+.open-sessions {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

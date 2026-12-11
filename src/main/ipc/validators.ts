@@ -234,9 +234,10 @@ export const validators: ValidatorMap = {
     return { ok: true, value: { filename: rec['filename'] } };
   },
   'diagnostics:snapshot': emptyPayload(),
-  'integrity:run': stubValidator(),
-  'integrity:cleanOrphans': stubValidator(),
-  'integrity:report': stubValidator(),
+  'integrity:run': emptyPayload(),
+  'integrity:cleanOrphans': emptyPayload(),
+  'integrity:report': emptyPayload(),
+  'integrity:dismissHealReport': emptyPayload(),
   'templates:list': emptyPayload(),
   'templates:add': (payload) => {
     const rec = keysOk(payload, ['label', 'accountIds'], ['staggerMs']);
