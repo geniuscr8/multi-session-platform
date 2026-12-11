@@ -1,7 +1,6 @@
 import type { AccountsStore } from '../accounts/store.js';
 import type { ConfigStore } from '../accounts/configStore.js';
 import type { GroupStore } from '../accounts/groupStore.js';
-import type { Account } from '../../shared/types.js';
 import type { Account, Config } from '../../shared/types.js';
 import type { AppPort, ClockPort, IpcMainPort } from '../platform/types.js';
 import type { AppPaths } from '../system/paths.js';
