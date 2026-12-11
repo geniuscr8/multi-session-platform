@@ -57,6 +57,9 @@ const api: Api = {
     set: (patch) => invoke(CHANNELS.settings.set, { patch }),
     reset: () => invoke(CHANNELS.settings.reset, {}),
   },
+  audit: {
+    list: (query) => invoke(CHANNELS.audit.list, query),
+  },
   notifications: {
     on: (cb) => {
       const listener = (_event: unknown, payload: NotificationEvent): void => {

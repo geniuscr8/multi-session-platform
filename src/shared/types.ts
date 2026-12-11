@@ -178,6 +178,85 @@ export interface NotificationEvent {
   at: string;
 }
 
+/** Audit log record (plan §7.9). Details are typed and allowlisted. */
+export type AuditEventType =
+  | 'app.unlock'
+  | 'app.lock'
+  | 'app.wipe'
+  | 'app.unlockFailed'
+  | 'lock.passwordChanged'
+  | 'account.add'
+  | 'account.update'
+  | 'account.remove'
+  | 'account.open'
+  | 'account.sessionClear'
+  | 'account.healthChange'
+  | 'template.save'
+  | 'template.apply'
+  | 'template.remove'
+  | 'accounts.bulkOpen'
+  | 'workspace.save'
+  | 'workspace.open'
+  | 'workspace.remove'
+  | 'settings.change'
+  | 'backup.create'
+  | 'backup.failed'
+  | 'backup.restore'
+  | 'backup.quarantine'
+  | 'store.healed'
+  | 'store.reset'
+  | 'integrity.check'
+  | 'crash.detected'
+  | 'update.install'
+  | 'audit.pruned';
+
+export interface AuditDetail {
+  code?: string;
+  count?: number;
+  field?:
+    | 'label'
+    | 'url'
+    | 'group'
+    | 'tags'
+    | 'notes'
+    | 'pinned'
+    | 'email'
+    | 'userAgent'
+    | 'adblockEnabled'
+    | 'healthCheckExempt'
+    | 'healthStatus';
+  reason?: 'expired' | 'error' | 'healthy' | 'manual';
+  at?: string;
+  source?: string;
+}
+
+export interface AuditRecord {
+  seq: number;
+  at: string;
+  type: AuditEventType;
+  subjectId: string | null;
+  detail: AuditDetail;
+  schemaVersion: 1;
+}
+
+export interface AuditListResult {
+  entries: AuditRecord[];
+  total: number;
+}
+
+export const AUDIT_EVENT_TYPES: readonly AuditEventType[] = [
+  'app.unlock', 'app.lock', 'app.wipe', 'app.unlockFailed',
+  'lock.passwordChanged',
+  'account.add', 'account.update', 'account.remove', 'account.open',
+  'account.sessionClear', 'account.healthChange',
+  'template.save', 'template.apply', 'template.remove', 'accounts.bulkOpen',
+  'workspace.save', 'workspace.open', 'workspace.remove',
+  'settings.change',
+  'backup.create', 'backup.failed', 'backup.restore', 'backup.quarantine',
+  'store.healed', 'store.reset', 'integrity.check', 'crash.detected',
+  'update.install', 'audit.pruned',
+];
+
 /** Lock status exposed to the UI (plan §7.6 lock:status). */
 export interface LockStatusInfo {
   locked: boolean;
@@ -253,6 +332,14 @@ export interface Api {
     get: () => Promise<IpcResult<Config>>;
     set: (patch: Partial<Config>) => Promise<IpcResult<Config>>;
     reset: () => Promise<IpcResult<Config>>;
+  };
+  audit: {
+    list: (query: {
+      range?: 'today' | '7d' | '30d' | 'all';
+      types?: string[];
+      subjectId?: string | null;
+      page?: number;
+    }) => Promise<IpcResult<AuditListResult>>;
   };
   notifications: {
     /** Subscribe to main → renderer events; returns an unsubscribe function. */

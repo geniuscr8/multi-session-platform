@@ -8,6 +8,7 @@ export function createFileSystemAdapter(): FileSystemPort {
     readBytes: async (path) => new Uint8Array(await fsp.readFile(path)),
     writeBytes: (path, data) => fsp.writeFile(path, data),
     appendText: (path, data) => fsp.appendFile(path, data, 'utf8'),
+    appendBytes: (path, data) => fsp.appendFile(path, data),
     fileSize: async (path) => (await fsp.stat(path)).size,
     rename: (from, to) => fsp.rename(from, to),
     mkdir: async (path) => {

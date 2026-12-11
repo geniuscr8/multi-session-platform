@@ -191,6 +191,7 @@ export interface FileSystemPort {
   readBytes(path: string): Promise<Uint8Array>;
   writeBytes(path: string, data: Uint8Array): Promise<void>;
   appendText(path: string, data: string): Promise<void>;
+  appendBytes(path: string, data: Uint8Array): Promise<void>;
   fileSize(path: string): Promise<number>;
   rename(from: string, to: string): Promise<void>;
   mkdir(path: string): Promise<void>;

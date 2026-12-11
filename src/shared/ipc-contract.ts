@@ -7,6 +7,7 @@ import type {
   DiagnosticsSnapshot,
   Group,
   LockStatusInfo,
+  AuditListResult,
   NotificationEvent,
   SessionStatusInfo,
 } from './types.js';
@@ -157,7 +158,7 @@ export interface RequestMap {
   'settings:set': { patch: Partial<Config> };
   'settings:reset': Record<string, never>;
   // audit
-  'audit:list': StubRequest;
+  'audit:list': { range?: 'today' | '7d' | '30d' | 'all'; types?: string[]; subjectId?: string | null; page?: number };
   'audit:export': StubRequest;
   'audit:verify': StubRequest;
   // backup
@@ -235,7 +236,7 @@ export interface ResponseMap {
   'settings:set': Config;
   'settings:reset': Config;
   // audit
-  'audit:list': StubResponse;
+  'audit:list': AuditListResult;
   'audit:export': StubResponse;
   'audit:verify': StubResponse;
   // backup

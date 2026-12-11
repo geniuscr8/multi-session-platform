@@ -143,8 +143,9 @@ export function createLockService(deps: LockServiceDeps): LockService {
     },
 
     async lock() {
-      await lockState.lock();
+      // Record before keys are zeroed so the encrypted audit can persist it.
       audit.record('app.lock', null, {});
+      await lockState.lock();
       return null;
     },
 

@@ -31,6 +31,7 @@ export function encryptEnvelope(
   key: Uint8Array,
   keyId: KeyId,
   random: RandomSource,
+  aadSuffix?: string,
 ): Uint8Array {
   if (key.length !== KEY_BYTES) throw new AppError('CRYPTO_FORMAT_UNSUPPORTED');
   const iv = random.bytes(ENVELOPE.ivBytes);
@@ -41,7 +42,7 @@ export function encryptEnvelope(
   Buffer.from(iv).copy(header, ENVELOPE.ivOffset);
 
   const cipher = createCipheriv('aes-256-gcm', key, iv);
-  cipher.setAAD(header);
+  cipher.setAAD(aadSuffix === undefined ? header : Buffer.concat([header, Buffer.from(aadSuffix, 'utf8')]));
   const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
   return new Uint8Array(Buffer.concat([header, ciphertext, cipher.getAuthTag()]));
 }
@@ -50,6 +51,7 @@ export function decryptEnvelope(
   envelope: Uint8Array,
   key: Uint8Array,
   keyId: KeyId,
+  aadSuffix?: string,
 ): Uint8Array {
   if (key.length !== KEY_BYTES) throw new AppError('CRYPTO_DECRYPT_FAILED');
   if (envelope.length < ENVELOPE.headerBytes + ENVELOPE.tagBytes) {
@@ -73,7 +75,7 @@ export function decryptEnvelope(
 
   try {
     const decipher = createDecipheriv('aes-256-gcm', key, iv);
-    decipher.setAAD(header);
+    decipher.setAAD(aadSuffix === undefined ? header : Buffer.concat([header, Buffer.from(aadSuffix, 'utf8')]));
     decipher.setAuthTag(tag);
     return new Uint8Array(Buffer.concat([decipher.update(ciphertext), decipher.final()]));
   } catch {

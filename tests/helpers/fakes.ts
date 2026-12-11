@@ -336,6 +336,14 @@ export class FakeFileSystem implements FileSystemPort {
     this.files.set(path, (this.files.get(path) ?? '') + data);
     return Promise.resolve();
   }
+  appendBytes(path: string, data: Uint8Array): Promise<void> {
+    const existing = this.bytes.get(path) ?? new Uint8Array(0);
+    const combined = new Uint8Array(existing.length + data.length);
+    combined.set(existing, 0);
+    combined.set(data, existing.length);
+    this.bytes.set(path, combined);
+    return Promise.resolve();
+  }
   fileSize(path: string): Promise<number> {
     const binary = this.bytes.get(path);
     if (binary !== undefined) return Promise.resolve(binary.length);

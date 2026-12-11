@@ -13,6 +13,7 @@ import { SearchBar } from './components/SearchBar.js';
 import { Sidebar } from './components/Sidebar.js';
 import { Toast } from './components/Toast.js';
 import { Settings } from './pages/Settings.js';
+import { AuditLogPage } from './pages/AuditLogPage.js';
 import { navigate, route } from './router.js';
 import { applyVisibleReorder } from './dashboardData.js';
 import {
@@ -292,7 +293,16 @@ export function App() {
       >
         <Settings2 size={15} aria-hidden="true" /> Settings
       </button>
-      {route.value === 'settings' && config.value !== null ? (
+      <button
+        type="button"
+        class="btn btn-ghost header-settings-btn"
+        onClick={() => navigate('audit')}
+      >
+        Audit log
+      </button>
+      {route.value === 'audit' ? (
+        <AuditLogPage onBack={() => navigate('dashboard')} />
+      ) : route.value === 'settings' && config.value !== null ? (
         <Settings config={config.value} onSave={handleSettingsSave} onBack={() => navigate('dashboard')} />
       ) : (
         <div class="layout">

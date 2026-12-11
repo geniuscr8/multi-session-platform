@@ -18,6 +18,8 @@ import { KeyCache } from '../../src/main/security/keyCache.js';
 import { LockStateMachine } from '../../src/main/security/lockState.js';
 import { createLockService } from '../../src/main/security/lockService.js';
 import { EmailCopyService } from '../../src/main/features/emailCopy.js';
+import { AuditLog } from '../../src/main/system/auditLog.js';
+import { STORE_KEY_LABELS } from '../../src/shared/constants.js';
 import { HealthService } from '../../src/main/sessions/health.js';
 import { FakeClipboard } from './fakes.js';
 import { makeStorageContext } from './storage.js';
@@ -84,6 +86,21 @@ export function makeIpcHarness() {
   perf.markReady();
   const keyCache = new KeyCache();
   const lockState = new LockStateMachine({ keyCache, clock: ctx.clock });
+  const auditLog = new AuditLog({
+    fs: ctx.fs,
+    random: ctx.random,
+    clock: ctx.clock,
+    logger: ctx.logger,
+    paths: ctx.paths,
+    getKey: () => keyCache.getStoreKey(STORE_KEY_LABELS.audit),
+    getConfig: () => holder.config.get(),
+  });
+  const auditHook = {
+    record: (type: string, subjectId: string | null, detail: Record<string, string | number | boolean>): void => {
+      audit.record(type, subjectId, detail);
+      void auditLog.append(type, subjectId, detail).catch(() => undefined);
+    },
+  };
   const lock = createLockService({
     fs: ctx.fs,
     random: ctx.random,
@@ -93,7 +110,7 @@ export function makeIpcHarness() {
     lockState,
     keyCache,
     recovery: ctx.recovery,
-    audit,
+    audit: auditHook,
     onUnlocked: async (ark) => {
       await recreateEncryptedStores(holder, storeSetDeps, ark);
     },
@@ -126,7 +143,7 @@ export function makeIpcHarness() {
     shell: { openExternal: () => Promise.resolve() },
     logger: ctx.logger,
     clock: ctx.clock,
-    audit,
+    audit: auditHook,
     getConfig: () => holder.config.get(),
     updateAccount: async (id, patch) => {
       await holder.accounts.update(id, patch);
@@ -139,7 +156,7 @@ export function makeIpcHarness() {
     sessionPort,
     fs: ctx.fs,
     logger: ctx.logger,
-    audit,
+    audit: auditHook,
     paths: ctx.paths,
     sleep: () => Promise.resolve(),
   };
@@ -171,7 +188,8 @@ export function makeIpcHarness() {
     health,
     hotkeys: hotkeyManager,
     clock: ctx.clock,
-    audit,
+    audit: auditHook,
+    auditLog,
   });
-  return { ipc, app, audit, ctx, holder, accounts: holder.accounts, groups: holder.groups, config: holder.config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState, clipboard, scheduledClears, emailCopy, externalOpened, hotkeyPort, hotkeyManager, hotkeyCalls };
+  return { ipc, app, audit, ctx, holder, accounts: holder.accounts, groups: holder.groups, config: holder.config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState, clipboard, scheduledClears, emailCopy, externalOpened, auditLog, hotkeyPort, hotkeyManager, hotkeyCalls };
 }

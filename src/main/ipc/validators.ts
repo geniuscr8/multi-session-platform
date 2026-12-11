@@ -183,7 +183,19 @@ export const validators: ValidatorMap = {
   'sessions:clear': validateId,
   'sessions:listOpen': emptyPayload(),
   'sessions:closeWindow': validateId,
-  'audit:list': stubValidator(),
+  'audit:list': (payload) => {
+    const rec = payload === undefined ? {} : keysOk(payload, [], ['range', 'types', 'subjectId', 'page']);
+    if (rec === null) return invalid();
+    const range = rec['range'];
+    if (range !== undefined && range !== 'today' && range !== '7d' && range !== '30d' && range !== 'all') return invalid();
+    const types = rec['types'];
+    if (types !== undefined && (!Array.isArray(types) || !types.every((t) => typeof t === 'string'))) return invalid();
+    const subjectId = rec['subjectId'];
+    if (subjectId !== undefined && subjectId !== null && typeof subjectId !== 'string') return invalid();
+    const page = rec['page'];
+    if (page !== undefined && (typeof page !== 'number' || !Number.isInteger(page) || page < 1)) return invalid();
+    return { ok: true, value: rec };
+  },
   'audit:export': stubValidator(),
   'audit:verify': stubValidator(),
   'backup:list': stubValidator(),

@@ -14,7 +14,8 @@ import { createRandomSource } from './platform/random.js';
 import { createSessionAdapter } from './platform/session.js';
 import { createShellAdapter } from './platform/shell.js';
 import { createWindowFactory } from './platform/windowFactory.js';
-import { noopAuditHook } from './ipc/handler.js';
+import { AuditLog } from './system/auditLog.js';
+import { STORE_KEY_LABELS } from '../shared/constants.js';
 import { registerIpcHandlers } from './ipc/index.js';
 import { createArgon2idKdf } from './security/argon2kdf.js';
 import { KeyCache } from './security/keyCache.js';
@@ -227,6 +228,20 @@ void appAdapter.whenReady().then(async () => {
     trayManager.destroy();
     hotkeyManager.unregisterAll();
   });
+  const auditLog = new AuditLog({
+    fs,
+    random: createRandomSource(),
+    clock,
+    logger,
+    paths,
+    getKey: () => keyCache.getStoreKey(STORE_KEY_LABELS.audit),
+    getConfig: () => holder.config.get(),
+  });
+  const auditHook = {
+    record: (type: string, subjectId: string | null, detail: Record<string, string | number | boolean>): void => {
+      void auditLog.append(type, subjectId, detail).catch(() => undefined);
+    },
+  };
   const lock = createLockService({
     fs,
     random: createRandomSource(),
@@ -236,7 +251,7 @@ void appAdapter.whenReady().then(async () => {
     lockState,
     keyCache,
     recovery,
-    audit: noopAuditHook,
+    audit: auditHook,
     onUnlocked: async (ark) => {
       await recreateEncryptedStores(holder, storeSetDeps, ark);
       config = await holder.config.get();
@@ -262,7 +277,7 @@ void appAdapter.whenReady().then(async () => {
     sessionPort,
     fs,
     logger,
-    audit: noopAuditHook,
+    audit: auditHook,
     paths,
   };
   const devUrl = process.env['ELECTRON_RENDERER_URL'];
@@ -406,7 +421,7 @@ void appAdapter.whenReady().then(async () => {
     shell,
     logger,
     clock,
-    audit: noopAuditHook,
+    audit: auditHook,
     getConfig: () => holder.config.get(),
     updateAccount: async (id, patch) => {
       await holder.accounts.update(id, patch);
@@ -478,6 +493,7 @@ void appAdapter.whenReady().then(async () => {
     clock,
     lock,
     health: healthService,
+    auditLog,
     hotkeys: hotkeyManager,
     onAccountsChanged: () => {
       void trayManager.refresh();
@@ -487,7 +503,7 @@ void appAdapter.whenReady().then(async () => {
       void trayManager.refresh();
     },
     // TODO(Phase 19): replace with the encrypted audit log.
-    audit: noopAuditHook,
+    audit: auditHook,
   });
 
   const autoLock = createAutoLock({
