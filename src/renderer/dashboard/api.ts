@@ -27,6 +27,7 @@ export const api = {
     update: (id: string, patch: AccountPatch): Promise<Account> =>
       unwrap(window.api.accounts.update(id, patch)),
     copyEmail: (id: string): Promise<null> => unwrap(window.api.accounts.copyEmail(id)),
+    openExternal: (id: string): Promise<null> => unwrap(window.api.accounts.openExternal(id)),
     add: (input: { label: string; url: string; id?: string }): Promise<Account> =>
       unwrap(window.api.accounts.add(input)),
     remove: (id: string, removePartition?: boolean): Promise<null> =>

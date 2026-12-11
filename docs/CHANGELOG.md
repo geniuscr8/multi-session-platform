@@ -6,6 +6,7 @@
 - Applied review findings: session policy ownership (Phase 6), key hierarchy with HKDF only, backup key and size-cap rules, recovery mode without automatic reset, opaque partition keys, plaintext inventory, D-decision log, fuses, DI seams, fixture-server testing, and phase-specific gates.
 - Phase 17 (core): `MSP1` AES-256-GCM envelope with the frozen header layout, AAD over magic/version/keyId/IV, validate-before-decrypt, and numeric store key IDs. Tampering in every region, wrong keys, and truncated input are covered by unit tests. Store migration to `.enc`, `.bak` rotation, and the password-change transaction remain pending.
 - Phase 18: login email stored only in the encrypted accounts store (dedicated ACCOUNT_EMAIL_INVALID code), main-process copy-to-clipboard with 30 s auto-clear that never clobbers a newer clipboard value, card display + copy action, and a codebase scan gate proving no password-storage APIs or password fields exist. AccountSettingsModal editing arrives with Phase 9.
+- Phase 9: per-account user-agent presets (Chrome/Edge/Firefox/Safari) with account -> global -> chrome-win resolution, validated custom UA (Mozilla/, printable ASCII, 512 max), AccountSettingsModal (label, URL, group, tags, notes, login email, UA), and "Open in system browser" (no partition activity). QUIRKS.md gained a triage template. New accounts:openExternal channel added for the system-browser action.
 
 ### Owner amendments (2026-12-09)
 - Target retargeted from Windows-only to cross-platform Electron desktop (Windows/macOS/Linux).

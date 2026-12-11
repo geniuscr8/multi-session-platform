@@ -1,4 +1,4 @@
-import { Copy, Eraser, ExternalLink, Trash2 } from 'lucide-preact';
+import { Copy, Eraser, ExternalLink, Globe, Settings2, Trash2 } from 'lucide-preact';
 import type { Account } from '../../../shared/types.js';
 
 interface AccountCardProps {
@@ -6,6 +6,8 @@ interface AccountCardProps {
   onOpen: (account: Account) => void;
   onClear: (account: Account) => void;
   onCopyEmail: (account: Account) => void;
+  onSettings: (account: Account) => void;
+  onOpenExternal: (account: Account) => void;
   onRemove: (account: Account) => void;
 }
 
@@ -17,7 +19,7 @@ export function accountHost(account: Account): string {
   }
 }
 
-export function AccountCard({ account, onOpen, onClear, onCopyEmail, onRemove }: AccountCardProps) {
+export function AccountCard({ account, onOpen, onClear, onCopyEmail, onSettings, onOpenExternal, onRemove }: AccountCardProps) {
   const initial = account.label.trim().charAt(0).toUpperCase() || '?';
   return (
     <article class="card" aria-label={account.label}>
@@ -42,6 +44,24 @@ export function AccountCard({ account, onOpen, onClear, onCopyEmail, onRemove }:
           onClick={() => onOpen(account)}
         >
           <ExternalLink size={15} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          class="btn btn-icon"
+          title="Open in system browser (session not kept by the app)"
+          aria-label={`Open ${account.label} in system browser`}
+          onClick={() => onOpenExternal(account)}
+        >
+          <Globe size={15} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          class="btn btn-icon"
+          title="Account settings"
+          aria-label={`Settings for ${account.label}`}
+          onClick={() => onSettings(account)}
+        >
+          <Settings2 size={15} aria-hidden="true" />
         </button>
         <button
           type="button"

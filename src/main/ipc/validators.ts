@@ -139,6 +139,7 @@ export const validators: ValidatorMap = {
   },
   'accounts:open': validateId,
   'accounts:copyEmail': validateId,
+  'accounts:openExternal': validateId,
   // groups
   'groups:list': emptyPayload(),
   'groups:add': (payload) => {

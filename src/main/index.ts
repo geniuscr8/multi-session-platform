@@ -266,6 +266,7 @@ void appAdapter.whenReady().then(async () => {
       }),
     clearSession: (account) => clearSession(account, cleanupDeps),
     copyEmail: (email) => emailCopy.copy(email),
+    openExternal: (url) => shell.openExternal(url),
     closeWindow: (id) => closeAccountWindow(id, cleanupDeps),
     perf,
     recovery,

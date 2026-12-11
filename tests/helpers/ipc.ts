@@ -97,6 +97,7 @@ export function makeIpcHarness() {
     },
   });
   const openedAccountIds: string[] = [];
+  const externalOpened: string[] = [];
   const clipboard = new FakeClipboard();
   const scheduledClears: Array<() => void> = [];
   const emailCopy = new EmailCopyService({
@@ -137,6 +138,7 @@ export function makeIpcHarness() {
       }),
     clearSession: (account) => clearSession(account, cleanupDeps),
     copyEmail: (email) => emailCopy.copy(email),
+    openExternal: (url) => { externalOpened.push(url); return Promise.resolve(); },
     closeWindow: (id) => closeAccountWindow(id, cleanupDeps),
     perf,
     recovery: ctx.recovery,
@@ -145,5 +147,5 @@ export function makeIpcHarness() {
     clock: ctx.clock,
     audit,
   });
-  return { ipc, app, audit, ctx, holder, accounts: holder.accounts, groups: holder.groups, config: holder.config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState, clipboard, scheduledClears, emailCopy };
+  return { ipc, app, audit, ctx, holder, accounts: holder.accounts, groups: holder.groups, config: holder.config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState, clipboard, scheduledClears, emailCopy, externalOpened };
 }

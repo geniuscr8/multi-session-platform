@@ -216,6 +216,7 @@ export interface Api {
     update: (id: string, patch: AccountPatch) => Promise<IpcResult<Account>>;
     open: (id: string) => Promise<IpcResult<{ windowId: string }>>;
     copyEmail: (id: string) => Promise<IpcResult<null>>;
+    openExternal: (id: string) => Promise<IpcResult<null>>;
     remove: (id: string, removePartition?: boolean) => Promise<IpcResult<null>>;
     reorder: (ids: string[]) => Promise<IpcResult<null>>;
   };

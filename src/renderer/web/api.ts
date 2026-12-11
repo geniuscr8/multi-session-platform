@@ -180,6 +180,7 @@ export function createWebApi(storage: KeyValueStorage = window.localStorage): Ap
       },
       open: () => Promise.resolve(notReady()),
       copyEmail: () => Promise.resolve(notReady()),
+      openExternal: () => Promise.resolve(notReady()),
       remove: (id) => {
         if (!store.accounts.some((a) => a.id === id)) {
           return Promise.resolve(fail('ACCOUNT_NOT_FOUND', 'Account not found.'));

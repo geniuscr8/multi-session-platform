@@ -9,6 +9,7 @@ export interface AccountsChannelDeps {
   openAccount: (account: Account) => string;
   removeAccount: (account: Account, removePartition: boolean) => Promise<void>;
   copyEmail: (email: string) => Promise<void>;
+  openExternal: (url: string) => Promise<void>;
 }
 
 export function registerAccountsChannels(
@@ -35,6 +36,11 @@ export function registerAccountsChannels(
   handle('accounts:open', async ({ id }) => {
     const account = await deps.accounts().get(id);
     return { windowId: deps.openAccount(account) };
+  });
+  handle('accounts:openExternal', async ({ id }) => {
+    const account = await deps.accounts().get(id);
+    await deps.openExternal(account.url);
+    return null;
   });
   handle('accounts:copyEmail', async ({ id }) => {
     const account = await deps.accounts().get(id);

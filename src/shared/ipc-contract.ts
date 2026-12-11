@@ -38,6 +38,7 @@ export const CHANNELS = {
     reorder: 'accounts:reorder',
     copyEmail: 'accounts:copyEmail',
     open: 'accounts:open',
+    openExternal: 'accounts:openExternal',
   },
   groups: {
     list: 'groups:list',
@@ -138,6 +139,7 @@ export interface RequestMap {
   'accounts:reorder': { ids: string[] };
   'accounts:open': { id: string };
   'accounts:copyEmail': { id: string };
+  'accounts:openExternal': { id: string };
   // groups
   'groups:list': Record<string, never>;
   'groups:add': { id: string; label: string; color: string };
@@ -215,6 +217,7 @@ export interface ResponseMap {
   'accounts:reorder': null;
   'accounts:open': { windowId: string };
   'accounts:copyEmail': StubResponse;
+  'accounts:openExternal': StubResponse;
   // groups
   'groups:list': Group[];
   'groups:add': Group;

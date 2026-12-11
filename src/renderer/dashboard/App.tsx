@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { ApiError, api } from './api.js';
 import { AccountCard } from './components/AccountCard.js';
+import { AccountSettingsModal } from './components/AccountSettingsModal.js';
 import { AddAccountModal, type AddAccountValues } from './components/AddAccountModal.js';
 import { ConfirmDialog } from './components/ConfirmDialog.js';
 import { DashboardSummary } from './components/DashboardSummary.js';
@@ -8,12 +9,13 @@ import { EmptyState } from './components/EmptyState.js';
 import { Header } from './components/Header.js';
 import { Toast } from './components/Toast.js';
 import { accountCount, accounts, addModalOpen, groups, openSessionCount, showToast } from './state.js';
-import type { Account } from '../../shared/types.js';
+import type { Account, AccountPatch } from '../../shared/types.js';
 
 export function App() {
   const [pendingRemove, setPendingRemove] = useState<Account | null>(null);
   const [alsoDeleteSession, setAlsoDeleteSession] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [settingsAccount, setSettingsAccount] = useState<Account | null>(null);
 
   useEffect(() => {
     api.accounts
@@ -90,6 +92,21 @@ export function App() {
     }
   }
 
+  async function handleOpenExternal(account: Account): Promise<void> {
+    try {
+      await api.accounts.openExternal(account.id);
+      showToast('info', 'Opened in your system browser. This session is not kept by the app.');
+    } catch (error) {
+      showToast('error', error instanceof ApiError ? error.message : 'Could not open in system browser.');
+    }
+  }
+
+  async function handleSaveSettings(id: string, patch: AccountPatch): Promise<void> {
+    const updated = await api.accounts.update(id, patch);
+    accounts.value = accounts.value.map((a) => (a.id === id ? updated : a));
+    showToast('info', 'Account settings saved.');
+  }
+
   async function handleCopyEmail(account: Account): Promise<void> {
     try {
       await api.accounts.copyEmail(account.id);
@@ -129,6 +146,8 @@ export function App() {
               onOpen={(a) => void handleOpen(a)}
               onClear={(a) => void handleClear(a)}
               onCopyEmail={(a) => void handleCopyEmail(a)}
+              onSettings={(a) => setSettingsAccount(accounts.value.find((x) => x.id === a.id) ?? a)}
+              onOpenExternal={(a) => void handleOpenExternal(a)}
               onRemove={requestRemove}
             />
           ))}
@@ -138,6 +157,12 @@ export function App() {
         open={addModalOpen.value}
         onClose={() => (addModalOpen.value = false)}
         onSubmit={handleAdd}
+      />
+      <AccountSettingsModal
+        account={settingsAccount}
+        groups={groups.value}
+        onClose={() => setSettingsAccount(null)}
+        onSave={handleSaveSettings}
       />
       <ConfirmDialog
         open={pendingRemove !== null}
