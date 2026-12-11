@@ -184,11 +184,17 @@ export class FakeClipboard implements ClipboardPort {
 
 export class FakePower implements PowerPort {
   idleSeconds = 0;
+  private suspendCb: (() => void) | null = null;
   getIdleTimeSeconds(): number {
     return this.idleSeconds;
   }
-  onSuspend(_cb: () => void): void {}
+  onSuspend(cb: () => void): void {
+    this.suspendCb = cb;
+  }
   onResume(_cb: () => void): void {}
+  emitSuspend(): void {
+    this.suspendCb?.();
+  }
 }
 
 export class FakeFileSystem implements FileSystemPort {

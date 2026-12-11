@@ -28,6 +28,9 @@ import { createPaths } from './system/paths.js';
 import { openAccountWindow } from './windows/account.js';
 import { createDashboardWindow, isDashboardUrl } from './windows/dashboard.js';
 import { applySessionPolicy } from './windows/policies.js';
+import { createLockWindow, createSetupWindow } from './windows/screens.js';
+import { createPowerAdapter } from './platform/powerMonitor.js';
+import { createAutoLock } from './security/autoLock.js';
 import { WindowRegistry } from './windows/registry.js';
 import type { WindowHandle } from './platform/types.js';
 
@@ -38,7 +41,39 @@ const appAdapter = createAppAdapter();
 const windowFactory = createWindowFactory();
 
 let dashboard: WindowHandle | null = null;
+let setupWindow: WindowHandle | null = null;
+let lockWindow: WindowHandle | null = null;
 let dashboardDeps: { devUrl?: string; loadFile: string } | null = null;
+let setupDeps: Parameters<typeof createSetupWindow>[0] | null = null;
+let lockDeps: Parameters<typeof createLockWindow>[0] | null = null;
+
+function closeWindow(win: WindowHandle | null): void {
+  if (win !== null && !win.isDestroyed()) win.close();
+}
+
+function showSetupWindow(): void {
+  if (setupWindow !== null && !setupWindow.isDestroyed()) {
+    setupWindow.focus();
+    return;
+  }
+  if (setupDeps === null) return;
+  setupWindow = createSetupWindow(setupDeps);
+  setupWindow.onClosed(() => {
+    setupWindow = null;
+  });
+}
+
+function showLockWindow(): void {
+  if (lockWindow !== null && !lockWindow.isDestroyed()) {
+    lockWindow.focus();
+    return;
+  }
+  if (lockDeps === null) return;
+  lockWindow = createLockWindow(lockDeps);
+  lockWindow.onClosed(() => {
+    lockWindow = null;
+  });
+}
 
 function createDashboard(): void {
   if (dashboard !== null && !dashboard.isDestroyed()) {
@@ -110,7 +145,12 @@ void appAdapter.whenReady().then(async () => {
   const lockState = new LockStateMachine({
     keyCache,
     clock,
-    onLock: () => registry.closeAll(),
+    onLock: () => {
+      registry.closeAll();
+      closeWindow(dashboard);
+      dashboard = null;
+      showLockWindow();
+    },
   });
   const configuredAtBoot = await fs.exists(paths.masterKeyHeaderFile);
   if (configuredAtBoot) lockState.markConfigured();
@@ -139,6 +179,14 @@ void appAdapter.whenReady().then(async () => {
     onUnlocked: async (ark) => {
       await recreateEncryptedStores(holder, storeSetDeps, ark);
       config = await holder.config.get();
+      closeWindow(lockWindow);
+      lockWindow = null;
+      createDashboard();
+    },
+    onSetupCompleted: () => {
+      closeWindow(setupWindow);
+      setupWindow = null;
+      showLockWindow();
     },
   });
   const shell = createShellAdapter();
@@ -155,8 +203,27 @@ void appAdapter.whenReady().then(async () => {
     paths,
   };
   const devUrl = process.env['ELECTRON_RENDERER_URL'];
-  const loadFile = join(__dirname, '../renderer/index.html');
-  dashboardDeps = { ...(devUrl !== undefined ? { devUrl } : {}), loadFile };
+  const preloadPath = join(__dirname, '../preload/index.js');
+  dashboardDeps = {
+    ...(devUrl !== undefined ? { devUrl: `${devUrl}/dashboard/index.html` } : {}),
+    loadFile: join(__dirname, '../renderer/dashboard/index.html'),
+  };
+  setupDeps = {
+    windowFactory,
+    preloadPath,
+    loadFile: join(__dirname, '../renderer/setup/index.html'),
+    ...(devUrl !== undefined ? { devUrl: `${devUrl}/setup/index.html` } : {}),
+    logger,
+    shell,
+  };
+  lockDeps = {
+    windowFactory,
+    preloadPath,
+    loadFile: join(__dirname, '../renderer/lock/index.html'),
+    ...(devUrl !== undefined ? { devUrl: `${devUrl}/lock/index.html` } : {}),
+    logger,
+    shell,
+  };
 
   // Every partition gets its policy before any content loads (SEC-11).
   const policyDeps = {
@@ -205,5 +272,26 @@ void appAdapter.whenReady().then(async () => {
     audit: noopAuditHook,
   });
 
-  createDashboard();
+  const autoLock = createAutoLock({
+    power: createPowerAdapter(),
+    isUnlocked: () => lockState.isUnlocked(),
+    lock: async () => {
+      await lock.lock();
+    },
+    getConfig: async () => {
+      const cfg = await holder.config.get();
+      return { autoLockMinutes: cfg.autoLockMinutes, lockOnSleep: cfg.lockOnSleep };
+    },
+    onWarning: () => {
+      // TODO(Phase 12/14): surface via the notifications system.
+      logger.warn('app.autolock', 'idle lock in 60 seconds; unsaved input in open account windows will be lost');
+    },
+  });
+  autoLock.start();
+
+  if (configuredAtBoot) {
+    showLockWindow();
+  } else {
+    showSetupWindow();
+  }
 });

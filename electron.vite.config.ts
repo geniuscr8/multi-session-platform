@@ -19,6 +19,8 @@ function devCsp(): Plugin {
   };
 }
 
+const rendererRoot = resolve(__dirname, 'src/renderer');
+
 export default defineConfig({
   main: {
     build: {
@@ -35,11 +37,15 @@ export default defineConfig({
     },
   },
   renderer: {
-    root: resolve(__dirname, 'src/renderer/dashboard'),
+    root: rendererRoot,
     plugins: [devCsp()],
     build: {
       rollupOptions: {
-        input: { index: resolve(__dirname, 'src/renderer/dashboard/index.html') },
+        input: {
+          dashboard: resolve(__dirname, 'src/renderer/dashboard/index.html'),
+          setup: resolve(__dirname, 'src/renderer/setup/index.html'),
+          lock: resolve(__dirname, 'src/renderer/lock/index.html'),
+        },
       },
     },
   },

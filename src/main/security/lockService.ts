@@ -40,6 +40,8 @@ export interface LockServiceDeps {
    * throws, the app re-locks and the error propagates.
    */
   onUnlocked?: (ark: Uint8Array) => Promise<void>;
+  /** Runs after a successful setup (main switches setup → lock window). */
+  onSetupCompleted?: () => void;
 }
 
 export interface LockService {
@@ -110,6 +112,7 @@ export function createLockService(deps: LockServiceDeps): LockService {
       await persistHeader(header);
       // FIRST_RUN → LOCKED (plan §7.0): setup does not auto-unlock.
       lockState.markConfigured();
+      deps.onSetupCompleted?.();
       return null;
     },
 
