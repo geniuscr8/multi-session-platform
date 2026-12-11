@@ -34,7 +34,7 @@ function restricted(restrictedPaths) {
 
 export default tseslint.config(
   {
-    ignores: ['node_modules/**', 'out/**', 'dist/**', 'release/**', 'coverage/**', 'playwright-report/**', 'test-results/**'],
+    ignores: ['node_modules/**', 'out/**', 'dist/**', 'dist-web/**', 'release/**', 'coverage/**', 'playwright-report/**', 'test-results/**'],
   },
   eslint.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
@@ -80,6 +80,18 @@ export default tseslint.config(
           ],
         },
       ],
+    },
+  },
+  {
+    files: ['scripts/**/*.mjs', 'build/**/*.cjs'],
+    languageOptions: {
+      globals: {
+        console: 'readonly',
+        process: 'readonly',
+        __dirname: 'readonly',
+        require: 'readonly',
+        module: 'readonly',
+      },
     },
   },
   {
