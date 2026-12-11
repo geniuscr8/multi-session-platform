@@ -1101,3 +1101,9 @@
   width: 100%;
   max-width: 420px;
 }
+
+.workspace-section {
+  margin-top: 10px;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}

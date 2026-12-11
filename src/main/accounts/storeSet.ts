@@ -7,6 +7,7 @@ import { createGroupStore, type GroupStore } from './groupStore.js';
 import { createConfigStore, type ConfigStore } from './configStore.js';
 import type { RecoveryRegistry } from './recovery.js';
 import type { StoreEncryption } from './store.js';
+import { createWorkspaceStore, type WorkspaceStore } from '../features/workspaces.js';
 
 /**
  * The three core stores as one recreatable set (plan Phase 17): created
@@ -17,6 +18,7 @@ export interface StoreSet {
   accounts: AccountsStore;
   groups: GroupStore;
   config: ConfigStore;
+  workspaces: WorkspaceStore;
 }
 
 export interface StoreSetDeps {
@@ -47,6 +49,10 @@ export class StoreSetHolder {
   get config(): ConfigStore {
     return this.current.config;
   }
+
+  get workspaces(): WorkspaceStore {
+    return this.current.workspaces;
+  }
 }
 
 export function createStoreSet(
@@ -54,13 +60,14 @@ export function createStoreSet(
   encryption: { ark: Uint8Array } | null,
 ): StoreSet {
   const { fs, clock, logger, recovery, paths, random } = deps;
-  const enc = (store: 'accounts' | 'groups' | 'config'): StoreEncryption | undefined =>
+  const enc = (store: 'accounts' | 'groups' | 'config' | 'workspaces'): StoreEncryption | undefined =>
     encryption === null ? undefined : storeEncryptionFor(encryption.ark, store, random);
   const guard = deps.guardLocked !== undefined ? { guardLocked: deps.guardLocked } : {};
 
   const accountsEnc = enc('accounts');
   const groupsEnc = enc('groups');
   const configEnc = enc('config');
+  const workspacesEnc = enc('workspaces');
 
   return {
     accounts: createAccountsStore({
@@ -76,6 +83,11 @@ export function createStoreSet(
     config: createConfigStore({
       fs, clock, logger, recovery, paths,
       ...(configEnc !== undefined ? { encryption: configEnc } : {}),
+      ...guard,
+    }),
+    workspaces: createWorkspaceStore({
+      fs, clock, logger, recovery, paths, random,
+      ...(workspacesEnc !== undefined ? { encryption: workspacesEnc } : {}),
       ...guard,
     }),
   };

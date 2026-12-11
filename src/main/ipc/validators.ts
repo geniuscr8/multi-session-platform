@@ -217,11 +217,22 @@ export const validators: ValidatorMap = {
   'templates:update': stubValidator(),
   'templates:remove': stubValidator(),
   'templates:apply': stubValidator(),
-  'workspaces:list': stubValidator(),
-  'workspaces:save': stubValidator(),
-  'workspaces:open': stubValidator(),
-  'workspaces:update': stubValidator(),
-  'workspaces:remove': stubValidator(),
+  'workspaces:list': emptyPayload(),
+  'workspaces:save': (payload) => {
+    const rec = keysOk(payload, ['label']);
+    if (rec === null || typeof rec['label'] !== 'string') return invalid();
+    return { ok: true, value: { label: rec['label'] } };
+  },
+  'workspaces:open': validateId,
+  'workspaces:update': (payload) => {
+    const rec = keysOk(payload, ['id', 'patch']);
+    if (rec === null || typeof rec['id'] !== 'string' || !isRecord(rec['patch'])) return invalid();
+    for (const key of Object.keys(rec['patch'])) {
+      if (key !== 'label' && key !== 'slots') return invalid();
+    }
+    return { ok: true, value: rec as never };
+  },
+  'workspaces:remove': validateId,
   'update:status': stubValidator(),
   'update:check': stubValidator(),
   'update:install': stubValidator(),

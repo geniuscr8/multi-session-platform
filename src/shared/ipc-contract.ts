@@ -10,6 +10,8 @@ import type {
   AuditListResult,
   NotificationEvent,
   SessionStatusInfo,
+  Workspace,
+  WorkspaceOpenResult,
 } from './types.js';
 
 /**
@@ -182,11 +184,11 @@ export interface RequestMap {
   'templates:remove': StubRequest;
   'templates:apply': StubRequest;
   // workspaces
-  'workspaces:list': StubRequest;
-  'workspaces:save': StubRequest;
-  'workspaces:open': StubRequest;
-  'workspaces:update': StubRequest;
-  'workspaces:remove': StubRequest;
+  'workspaces:list': Record<string, never>;
+  'workspaces:save': { label: string };
+  'workspaces:open': { id: string };
+  'workspaces:update': { id: string; patch: { label?: string; slots?: Workspace['slots'] } };
+  'workspaces:remove': { id: string };
   // update
   'update:status': StubRequest;
   'update:check': StubRequest;
@@ -261,10 +263,10 @@ export interface ResponseMap {
   'templates:remove': StubResponse;
   'templates:apply': StubResponse;
   // workspaces
-  'workspaces:list': StubResponse;
-  'workspaces:save': StubResponse;
-  'workspaces:open': StubResponse;
-  'workspaces:update': StubResponse;
+  'workspaces:list': Workspace[];
+  'workspaces:save': Workspace;
+  'workspaces:open': WorkspaceOpenResult;
+  'workspaces:update': Workspace;
   'workspaces:remove': StubResponse;
   // update
   'update:status': StubResponse;

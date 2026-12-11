@@ -11,6 +11,7 @@ import type { LockService } from '../security/lockService.js';
 import type { HotkeyManager } from '../system/hotkeys.js';
 import type { HealthService } from '../sessions/health.js';
 import type { AuditLog } from '../system/auditLog.js';
+import type { WorkspaceService } from '../features/workspaces.js';
 import type { AppChannelDeps } from './channels/app.js';
 import { registerAccountsChannels } from './channels/accounts.js';
 import { registerAppChannels } from './channels/app.js';
@@ -52,6 +53,7 @@ export interface IpcDependencies {
   hotkeys?: HotkeyManager;
   health: HealthService;
   auditLog: AuditLog;
+  workspaces: WorkspaceService;
   appChannels: AppChannelDeps;
   onAccountsChanged?: () => void;
   onSettingsChanged?: (config: Config) => void;
@@ -96,7 +98,7 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
   });
   registerIntegrityChannels(handle);
   registerTemplatesChannels(handle);
-  registerWorkspacesChannels(handle);
+  registerWorkspacesChannels(handle, { workspaces: deps.workspaces });
   registerUpdateChannels(handle);
   registerRecoveryChannels(handle);
 }

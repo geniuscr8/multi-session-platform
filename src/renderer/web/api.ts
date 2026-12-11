@@ -1,4 +1,4 @@
-import { defaultConfig, type Account, type Config, type Group } from '../../shared/types.js';
+import { defaultConfig, type Account, type Config, type Group, type Workspace } from '../../shared/types.js';
 import type { Api, IpcResult } from '../../shared/types.js';
 import { uniqueSlug } from '../../main/sessions/partitions.js';
 import { validateAccountList, validateConfig, validateGroupList, normalizeUrl } from '../../main/accounts/validation.js';
@@ -48,6 +48,7 @@ interface WebStore {
   accounts: Account[];
   groups: Group[];
   config: Config;
+  workspaces: Workspace[];
 }
 
 function seedGroups(): Group[] {
@@ -61,7 +62,7 @@ function seedGroups(): Group[] {
 }
 
 function defaultStore(): WebStore {
-  return { accounts: [], groups: seedGroups(), config: defaultConfig() };
+  return { accounts: [], groups: seedGroups(), config: defaultConfig(), workspaces: [] };
 }
 
 function loadStore(storage: KeyValueStorage): WebStore {
@@ -72,10 +73,12 @@ function loadStore(storage: KeyValueStorage): WebStore {
     const accounts = validateAccountList(parsed['accounts'] ?? []);
     const groups = validateGroupList(parsed['groups'] ?? []);
     const config = validateConfig(mergeConfig(parsed['config'] ?? {}));
+    const workspaces = (Array.isArray(parsed['workspaces']) ? parsed['workspaces'] : []) as Workspace[];
     return {
       accounts: accounts.ok ? accounts.value : [],
       groups: groups.ok && groups.value.length > 0 ? groups.value : seedGroups(),
       config: config.ok ? config.value : defaultConfig(),
+      workspaces: workspaces.filter((w) => typeof w?.id === 'string' && Array.isArray(w?.slots)),
     };
   } catch {
     return defaultStore();
@@ -269,6 +272,13 @@ export function createWebApi(storage: KeyValueStorage = window.localStorage): Ap
       listOpen: () => Promise.resolve(ok([])),
       clear: () => Promise.resolve(notReady()),
       closeWindow: () => Promise.resolve(notReady()),
+    },
+    workspaces: {
+      list: () => Promise.resolve(ok(store.workspaces)),
+      save: () => Promise.resolve({ ok: false, error: { code: 'WORKSPACE_EMPTY', message: 'No windows are open.', retryable: false } }),
+      open: () => Promise.resolve(notReady()),
+      update: () => Promise.resolve(notReady()),
+      remove: () => Promise.resolve(notReady()),
     },
     audit: {
       list: () => Promise.resolve(ok({ entries: [], total: 0 })),

@@ -59,6 +59,13 @@ const api: Api = {
     set: (patch) => invoke(CHANNELS.settings.set, { patch }),
     reset: () => invoke(CHANNELS.settings.reset, {}),
   },
+  workspaces: {
+    list: () => invoke(CHANNELS.workspaces.list, {}),
+    save: (label) => invoke(CHANNELS.workspaces.save, { label }),
+    open: (id) => invoke(CHANNELS.workspaces.open, { id }),
+    update: (id, patch) => invoke(CHANNELS.workspaces.update, { id, patch }),
+    remove: (id) => invoke(CHANNELS.workspaces.remove, { id }),
+  },
   audit: {
     list: (query) => invoke(CHANNELS.audit.list, query),
   },

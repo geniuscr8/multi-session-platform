@@ -24,6 +24,7 @@ export interface AppPaths {
   accountsEncFile: string;
   groupsEncFile: string;
   configEncFile: string;
+  workspacesFile: string;
   workspacesEncFile: string;
   templatesEncFile: string;
   lastSessionEncFile: string;
@@ -52,6 +53,7 @@ export function createPaths(baseDir: string): AppPaths {
     accountsEncFile: join(dataDir, 'accounts.enc'),
     groupsEncFile: join(dataDir, 'groups.enc'),
     configEncFile: join(dataDir, 'config.enc'),
+    workspacesFile: join(dataDir, 'workspaces.json'),
     workspacesEncFile: join(dataDir, 'workspaces.enc'),
     templatesEncFile: join(dataDir, 'templates.enc'),
     lastSessionEncFile: join(dataDir, 'last-session.enc'),

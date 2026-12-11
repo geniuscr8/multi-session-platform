@@ -178,6 +178,31 @@ export interface NotificationEvent {
   at: string;
 }
 
+/** A saved set of open windows with geometry (plan Phase 21). */
+export interface WorkspaceSlot {
+  accountId: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  maximized: boolean;
+}
+
+export interface Workspace {
+  id: string;
+  label: string;
+  slots: WorkspaceSlot[];
+  createdAt: string;
+  updatedAt: string;
+  schemaVersion: 1;
+}
+
+export interface WorkspaceOpenResult {
+  opened: number;
+  focused: number;
+  skipped: number;
+}
+
 /** Audit log record (plan §7.9). Details are typed and allowlisted. */
 export type AuditEventType =
   | 'app.unlock'
@@ -334,6 +359,13 @@ export interface Api {
     get: () => Promise<IpcResult<Config>>;
     set: (patch: Partial<Config>) => Promise<IpcResult<Config>>;
     reset: () => Promise<IpcResult<Config>>;
+  };
+  workspaces: {
+    list: () => Promise<IpcResult<Workspace[]>>;
+    save: (label: string) => Promise<IpcResult<Workspace>>;
+    open: (id: string) => Promise<IpcResult<WorkspaceOpenResult>>;
+    update: (id: string, patch: { label?: string; slots?: Workspace['slots'] }) => Promise<IpcResult<Workspace>>;
+    remove: (id: string) => Promise<IpcResult<null>>;
   };
   audit: {
     list: (query: {

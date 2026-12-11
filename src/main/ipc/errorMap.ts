@@ -17,6 +17,7 @@ const MESSAGES: Partial<Record<ErrorCode, string>> = {
   ACCOUNT_NOT_FOUND: 'Account not found.',
   GROUP_ID_INVALID: 'That group ID is not valid.',
   CONFIG_VALUE_INVALID: 'That setting value is not valid.',
+  WORKSPACE_EMPTY: 'No windows are open.',
   LOCK_NOT_CONFIGURED: 'Set a master password first.',
   LOCK_ALREADY_CONFIGURED: 'A master password is already set.',
   LOCK_WRONG_PASSWORD: 'Incorrect password.',

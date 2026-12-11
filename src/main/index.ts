@@ -39,6 +39,7 @@ import { TrayManager } from './system/tray.js';
 import { createNotificationAdapter } from './platform/notifications.js';
 import { NotificationService } from './system/notifications.js';
 import { HealthService, HealthScheduler } from './sessions/health.js';
+import { WorkspaceService } from './features/workspaces.js';
 import { wipeAllData } from './system/wipe.js';
 import { isDevToolsShortcut } from './system/hardening.js';
 import { startCrashReporter } from './platform/shell.js';
@@ -457,6 +458,30 @@ void appAdapter.whenReady().then(async () => {
     isUnlocked: () => lockState.isUnlocked(),
     logger,
   });
+  const workspaceService = new WorkspaceService({
+    store: () => holder.workspaces,
+    registry,
+    getAccount: (id) => holder.accounts.get(id),
+    openAccount: (account) =>
+      openAccountWindow(account, {
+        windowFactory,
+        registry,
+        logger,
+        shell,
+        config,
+        onOpened: (openedId) => {
+          void holder.accounts.update(openedId, { lastOpenedAt: clock.nowIso() });
+        },
+        onNewWindow: (newAccount) => {
+          void faviconService.fetchForAccount(newAccount);
+        },
+        windowStateTracker,
+        screen: screenAdapter,
+      }),
+    audit: auditHook,
+    clock,
+    random: createRandomSource(),
+  });
   const emailCopy = new EmailCopyService({ clipboard: createClipboardAdapter() });
   let crashStarted = false;
   const appChannels: AppChannelDeps = {
@@ -533,6 +558,7 @@ void appAdapter.whenReady().then(async () => {
     lock,
     health: healthService,
     auditLog,
+    workspaces: workspaceService,
     appChannels,
     hotkeys: hotkeyManager,
     onAccountsChanged: () => {

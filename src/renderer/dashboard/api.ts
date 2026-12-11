@@ -1,5 +1,5 @@
 import type { ErrorCode } from '../../shared/errorCodes.js';
-import type { Account, AccountPatch, AuditListResult, Config, Group, IpcResult } from '../../shared/types.js';
+import type { Account, AccountPatch, AuditListResult, Config, Group, IpcResult, Workspace, WorkspaceOpenResult } from '../../shared/types.js';
 
 /** Typed error thrown by the renderer API wrapper on `ok: false`. */
 export class ApiError extends Error {
@@ -56,6 +56,14 @@ export const api = {
   lock: {
     status: () => unwrap(window.api.lock.status()),
     lock: (): Promise<null> => unwrap(window.api.lock.lock()),
+  },
+  workspaces: {
+    list: (): Promise<Workspace[]> => unwrap(window.api.workspaces.list()),
+    save: (label: string): Promise<Workspace> => unwrap(window.api.workspaces.save(label)),
+    open: (id: string): Promise<WorkspaceOpenResult> => unwrap(window.api.workspaces.open(id)),
+    update: (id: string, patch: { label?: string; slots?: Workspace['slots'] }): Promise<Workspace> =>
+      unwrap(window.api.workspaces.update(id, patch)),
+    remove: (id: string): Promise<null> => unwrap(window.api.workspaces.remove(id)),
   },
   audit: {
     list: (query: { range?: 'today' | '7d' | '30d' | 'all'; types?: string[]; subjectId?: string | null; page?: number }): Promise<AuditListResult> =>

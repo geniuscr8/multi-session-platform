@@ -1,11 +1,17 @@
+import type { WorkspaceService } from '../../features/workspaces.js';
 import type { HandleFn } from '../handler.js';
-import { registerStub } from '../handler.js';
 
-/** TODO(Phase 21): workspace capture, open, update, remove. */
-export function registerWorkspacesChannels(handle: HandleFn): void {
-  registerStub(handle, 'workspaces:list');
-  registerStub(handle, 'workspaces:save');
-  registerStub(handle, 'workspaces:open');
-  registerStub(handle, 'workspaces:update');
-  registerStub(handle, 'workspaces:remove');
+/** Workspace channels (plan Phase 21). */
+export function registerWorkspacesChannels(
+  handle: HandleFn,
+  deps: { workspaces: WorkspaceService },
+): void {
+  handle('workspaces:list', () => deps.workspaces.list());
+  handle('workspaces:save', ({ label }) => deps.workspaces.saveCurrent(label));
+  handle('workspaces:open', ({ id }) => deps.workspaces.open(id));
+  handle('workspaces:update', ({ id, patch }) => deps.workspaces.update(id, patch));
+  handle('workspaces:remove', async ({ id }) => {
+    await deps.workspaces.remove(id);
+    return null;
+  });
 }

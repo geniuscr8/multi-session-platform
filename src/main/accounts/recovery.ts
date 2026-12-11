@@ -3,7 +3,7 @@
  * recovered automatically. Never resets data. Exposed through lock.status
  * from Phase 16; until then through this registry.
  */
-export type RecoveryStoreName = 'accounts' | 'groups' | 'config';
+export type RecoveryStoreName = 'accounts' | 'groups' | 'config' | 'workspaces' | 'templates';
 
 export interface RecoveryEntry {
   store: RecoveryStoreName;

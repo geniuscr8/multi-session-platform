@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, LayoutGrid, MoreHorizontal, Pin, Plus } from 'lucide-preact';
 import { useState } from 'preact/hooks';
-import type { Group } from '../../../shared/types.js';
+import type { Group, Workspace } from '../../../shared/types.js';
+import { WorkspaceList } from './WorkspaceList.js';
 import type { GroupFilter } from '../dashboardData.js';
 
 interface SidebarProps {
@@ -16,6 +17,11 @@ interface SidebarProps {
   onRenameGroup: (id: string, label: string) => Promise<void>;
   onRecolorGroup: (id: string, color: string) => Promise<void>;
   onDeleteGroup: (id: string) => Promise<void>;
+  workspaces: Workspace[];
+  onSaveWorkspace: () => void;
+  onOpenWorkspace: (workspace: Workspace) => void;
+  onRenameWorkspace: (workspace: Workspace) => void;
+  onDeleteWorkspace: (workspace: Workspace) => void;
 }
 
 function slugify(label: string): string {
@@ -140,6 +146,15 @@ export function Sidebar(props: SidebarProps) {
             ) : null}
           </div>
         ))}
+        {!props.collapsed ? (
+          <WorkspaceList
+            workspaces={props.workspaces}
+            onSaveCurrent={props.onSaveWorkspace}
+            onOpen={props.onOpenWorkspace}
+            onRename={props.onRenameWorkspace}
+            onDelete={props.onDeleteWorkspace}
+          />
+        ) : null}
         {!props.collapsed ? (
           adding ? (
             <form class="sidebar-add" onSubmit={(event) => void submitAddGroup(event)}>

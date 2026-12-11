@@ -70,7 +70,7 @@ export async function migratePlaintextToEncrypted(
 /** Build the per-store encryption context from the unlocked ARK. */
 export function storeEncryptionFor(
   ark: Uint8Array,
-  store: 'accounts' | 'groups' | 'config',
+  store: 'accounts' | 'groups' | 'config' | 'workspaces' | 'templates' | 'lastSession',
   random: RandomSource,
 ): { key: Uint8Array; keyId: KeyId; random: RandomSource } {
   const label = STORE_KEY_LABELS[store];

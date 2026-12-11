@@ -26,10 +26,11 @@ import {
   openSessionCount,
   searchQuery,
   showToast,
+  workspaces,
   visibleAccounts,
 } from './state.js';
 import { applyTheme } from '../shared/theme.js';
-import type { Account, AccountPatch, Config } from '../../shared/types.js';
+import type { Account, AccountPatch, Config, Workspace } from '../../shared/types.js';
 import type { ComponentProps, ComponentType } from 'preact';
 import type { CommandPalette as CommandPaletteComponent } from './components/CommandPalette.js';
 
@@ -63,6 +64,12 @@ export function App() {
       .listOpen()
       .then((ids) => {
         openSessionCount.value = ids.length;
+      })
+      .catch(() => undefined);
+    api.workspaces
+      .list()
+      .then((list) => {
+        workspaces.value = list;
       })
       .catch(() => undefined);
     api.settings
@@ -228,6 +235,56 @@ export function App() {
     }
   }
 
+  async function reloadWorkspaces(): Promise<void> {
+    workspaces.value = await api.workspaces.list();
+  }
+
+  async function handleSaveWorkspace(): Promise<void> {
+    const label = window.prompt('Name this workspace');
+    if (label === null || label.trim() === '') return;
+    try {
+      await api.workspaces.save(label.trim());
+      await reloadWorkspaces();
+      showToast('info', 'Workspace saved.');
+    } catch (error) {
+      showToast('error', error instanceof ApiError ? error.message : 'Could not save workspace.');
+    }
+  }
+
+  async function handleOpenWorkspace(workspace: Workspace): Promise<void> {
+    if (
+      workspace.slots.length > 10 &&
+      !window.confirm(`Open ${workspace.slots.length} windows? This may use a lot of memory.`)
+    ) {
+      return;
+    }
+    try {
+      const result = await api.workspaces.open(workspace.id);
+      openSessionCount.value = (await api.sessions.listOpen()).length;
+      showToast(
+        'info',
+        `Opened ${result.opened}, focused ${result.focused}` +
+          (result.skipped > 0 ? `, skipped ${result.skipped} missing` : '') +
+          '.',
+      );
+    } catch (error) {
+      showToast('error', error instanceof ApiError ? error.message : 'Could not open workspace.');
+    }
+  }
+
+  async function handleRenameWorkspace(workspace: Workspace): Promise<void> {
+    const label = window.prompt('Rename workspace', workspace.label);
+    if (label === null || label.trim() === '' || label.trim() === workspace.label) return;
+    await api.workspaces.update(workspace.id, { label: label.trim() });
+    await reloadWorkspaces();
+  }
+
+  async function handleDeleteWorkspace(workspace: Workspace): Promise<void> {
+    if (!window.confirm(`Delete workspace "${workspace.label}"? Open windows stay open.`)) return;
+    await api.workspaces.remove(workspace.id);
+    await reloadWorkspaces();
+  }
+
   async function handleSettingsSave(patch: Partial<Config>): Promise<void> {
     const updated = await api.settings.set(patch);
     config.value = updated;
@@ -329,6 +386,11 @@ export function App() {
             onRenameGroup={handleRenameGroup}
             onRecolorGroup={handleRecolorGroup}
             onDeleteGroup={handleDeleteGroup}
+            workspaces={workspaces.value}
+            onSaveWorkspace={() => void handleSaveWorkspace()}
+            onOpenWorkspace={(w) => void handleOpenWorkspace(w)}
+            onRenameWorkspace={(w) => void handleRenameWorkspace(w)}
+            onDeleteWorkspace={(w) => void handleDeleteWorkspace(w)}
           />
           <div class="content">
             <SearchBar onQuery={(q) => (searchQuery.value = q)} />
