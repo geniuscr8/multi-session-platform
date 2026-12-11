@@ -22,3 +22,5 @@ Partitions/
 *.msbackup
 *.tmp
 coverage/
+
+dist-web/

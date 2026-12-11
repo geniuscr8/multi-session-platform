@@ -44,3 +44,19 @@
   sandbox copy; Playwright e2e and packaging remain desktop/CI gates.
 - **Phase 2–4 committed together** (continuous-execution mode, no
   per-phase stops), each phase's gates reported individually.
+
+## Web companion amendment (2026-12-11, owner-directed)
+
+- A **web companion target** is built before further platform-specific
+  (Electron shell) phases: the same dashboard renderer runs in the
+  browser via a plain-Vite build (`npm run dev:web`, `build:web`) with
+  an in-browser `Api` adapter (`src/renderer/web/api.ts`) persisting to
+  `localStorage` and reusing main-process validation.
+- Honest boundary: browsers cannot provide isolated persistent
+  partitions or embedded third-party sessions, so Electron-only
+  operations (open session window, session clear/close, real
+  lock/unlock) return `FEATURE_NOT_READY` on web. The Electron desktop
+  app remains the target for real sessions.
+- Planned cleanup: move `validation.ts`/`partitions.ts` into
+  `src/shared/` so web and main share one implementation without the
+  renderer importing from `src/main/`.
