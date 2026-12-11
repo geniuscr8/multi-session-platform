@@ -8,6 +8,7 @@ import type { WindowRegistry } from '../windows/registry.js';
 import type { Perf } from '../system/perf.js';
 import type { RecoveryRegistry } from '../accounts/recovery.js';
 import type { LockService } from '../security/lockService.js';
+import type { HotkeyManager } from '../system/hotkeys.js';
 import { registerAccountsChannels } from './channels/accounts.js';
 import { registerAppChannels } from './channels/app.js';
 import { registerAuditChannels } from './channels/audit.js';
@@ -45,6 +46,7 @@ export interface IpcDependencies {
   startedAtMs: number;
   clock: ClockPort;
   lock: LockService;
+  hotkeys?: HotkeyManager;
   audit: AuditHook;
 }
 
@@ -62,7 +64,7 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
     openExternal: deps.openExternal,
   });
   registerGroupsChannels(handle, { groups: deps.groups });
-  registerSettingsChannels(handle, { config: deps.config, audit: deps.audit });
+  registerSettingsChannels(handle, { config: deps.config, audit: deps.audit, ...(deps.hotkeys !== undefined ? { hotkeys: deps.hotkeys } : {}) });
   registerLockChannels(handle, { lock: deps.lock });
   registerSessionsChannels(handle, {
     registry: deps.registry,

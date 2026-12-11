@@ -20,8 +20,16 @@ export interface AppPort {
   onActivate(cb: () => void): void;
   /** Fires for every new Electron session (plan §4.1 SEC-11). */
   onSessionCreated(cb: (session: SessionLike) => void): void;
+  onWillQuit(cb: () => void): void;
   /** Process memory metrics (app.getAppMetrics()). */
   getMetrics(): AppMetrics[];
+}
+
+/** System-wide shortcut registration (Electron globalShortcut). */
+export interface HotkeyPort {
+  register(accelerator: string, callback: () => void): boolean;
+  unregisterAll(): void;
+  isRegistered(accelerator: string): boolean;
 }
 
 /**
@@ -92,6 +100,8 @@ export interface WindowHandle {
   hide(): void;
   close(): void;
   webContentsId(): number;
+  /** Send a one-way message to this window's renderer (notifications). */
+  send(channel: string, payload: unknown): void;
 }
 
 export interface SecureWindowOptions {

@@ -18,6 +18,9 @@ export function createAppAdapter(): AppPort {
     onWindowAllClosed: (cb) => {
       app.on('window-all-closed', cb);
     },
+    onWillQuit: (cb) => {
+      app.on('will-quit', cb);
+    },
     onActivate: (cb) => {
       app.on('activate', cb);
     },

@@ -5,6 +5,7 @@ import type {
   ClockPort,
   ContentsLike,
   FileSystemPort,
+  HotkeyPort,
   PowerPort,
   RandomSource,
   SessionLike,
@@ -35,6 +36,7 @@ export class FakeApp implements AppPort {
   quitCalls = 0;
   private closedCb: (() => void) | null = null;
   private activateCb: (() => void) | null = null;
+  private willQuitCb: (() => void) | null = null;
   private sessionCreatedCb: ((session: SessionLike) => void) | null = null;
 
   getVersion(): string {
@@ -57,6 +59,12 @@ export class FakeApp implements AppPort {
   }
   onActivate(cb: () => void): void {
     this.activateCb = cb;
+  }
+  onWillQuit(cb: () => void): void {
+    this.willQuitCb = cb;
+  }
+  emitWillQuit(): void {
+    this.willQuitCb?.();
   }
   onSessionCreated(cb: (session: SessionLike) => void): void {
     this.sessionCreatedCb = cb;
@@ -159,6 +167,29 @@ export class FakeWindow implements WindowHandle {
   }
   webContentsId(): number {
     return 1;
+  }
+  readonly sent: Array<{ channel: string; payload: unknown }> = [];
+  send(channel: string, payload: unknown): void {
+    this.sent.push({ channel, payload });
+  }
+}
+
+export class FakeHotkeyPort implements HotkeyPort {
+  readonly taken = new Set<string>();
+  readonly registered = new Map<string, () => void>();
+  register(accelerator: string, callback: () => void): boolean {
+    if (this.taken.has(accelerator) || this.registered.has(accelerator)) return false;
+    this.registered.set(accelerator, callback);
+    return true;
+  }
+  unregisterAll(): void {
+    this.registered.clear();
+  }
+  isRegistered(accelerator: string): boolean {
+    return this.registered.has(accelerator);
+  }
+  emit(accelerator: string): void {
+    this.registered.get(accelerator)?.();
   }
 }
 

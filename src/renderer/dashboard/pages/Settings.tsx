@@ -1,5 +1,9 @@
-import { ArrowLeft } from 'lucide-preact';
+import { ArrowLeft, Keyboard } from 'lucide-preact';
+import { useEffect, useState } from 'preact/hooks';
 import type { Config } from '../../../shared/types.js';
+import { formatAccelerator } from '../hotkeyFormat.js';
+
+type HotkeyField = keyof Config['hotkeys'];
 
 interface SettingsProps {
   config: Config;
@@ -10,9 +14,32 @@ interface SettingsProps {
 const ACCENT_PRESETS = ['#6c8cff', '#a855f7', '#34d399', '#f59e0b', '#f16a6a', '#38bdf8'];
 
 export function Settings({ config, onSave, onBack }: SettingsProps) {
+  const [capturing, setCapturing] = useState<HotkeyField | null>(null);
+  const [captureError, setCaptureError] = useState<string | null>(null);
   const save = (patch: Partial<Config>): void => {
-    void onSave(patch);
+    void onSave(patch).catch(() => setCaptureError('That shortcut could not be saved. It may already be in use.'));
   };
+
+  useEffect(() => {
+    if (capturing === null) return;
+    const onKeyDown = (event: KeyboardEvent): void => {
+      event.preventDefault();
+      if (event.key === 'Escape') {
+        setCapturing(null);
+        return;
+      }
+      const accelerator = formatAccelerator(event);
+      if (accelerator === null) {
+        setCaptureError('Include a modifier (Ctrl, Cmd, Alt, or Shift).');
+        return;
+      }
+      setCaptureError(null);
+      setCapturing(null);
+      save({ hotkeys: { ...config.hotkeys, [capturing]: accelerator } });
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [capturing, config.hotkeys]);
 
   return (
     <main class="settings-page">
@@ -68,6 +95,28 @@ export function Settings({ config, onSave, onBack }: SettingsProps) {
             <option value="list">List</option>
           </select>
         </label>
+      </section>
+
+      <section class="panel settings-section">
+        <h2 class="panel-title"><Keyboard size={14} aria-hidden="true" /> Global shortcuts</h2>
+        <p class="muted field-note">Click a field, then press the combination. Esc cancels. Shortcuts work from any app while Multi-Session is running.</p>
+        {(['openDashboard', 'openPalette'] as HotkeyField[]).map((field) => (
+          <label class="field" key={field}>
+            <span>{field === 'openDashboard' ? 'Open dashboard' : 'Open command palette'}</span>
+            <button
+              type="button"
+              class={capturing === field ? 'btn btn-accent' : 'btn'}
+              onClick={() => { setCaptureError(null); setCapturing(field); }}
+            >
+              {capturing === field ? 'Press keys… (Esc cancels)' : config.hotkeys[field]}
+            </button>
+          </label>
+        ))}
+        {captureError !== null ? (
+          <p role="alert" class="form-error">
+            {captureError}
+          </p>
+        ) : null}
       </section>
 
       <section class="panel settings-section">

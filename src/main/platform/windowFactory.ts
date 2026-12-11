@@ -39,6 +39,7 @@ export function createWindowFactory(): WindowFactoryPort {
         hide: () => win.hide(),
         close: () => win.close(),
         webContentsId: () => win.webContents.id,
+        send: (channel, payload) => win.webContents.send(channel, payload),
       };
     },
   };

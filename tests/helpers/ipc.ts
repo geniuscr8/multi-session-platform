@@ -12,7 +12,8 @@ import type { AuditHook } from '../../src/main/ipc/handler.js';
 import type { IpcMainPort } from '../../src/main/platform/types.js';
 import type { ChannelId, ResponseMap } from '../../src/shared/ipc-contract.js';
 import type { IpcResult } from '../../src/shared/types.js';
-import { FakeApp, FakeKdf } from './fakes.js';
+import { FakeApp, FakeHotkeyPort, FakeKdf } from './fakes.js';
+import { HotkeyManager } from '../../src/main/system/hotkeys.js';
 import { KeyCache } from '../../src/main/security/keyCache.js';
 import { LockStateMachine } from '../../src/main/security/lockState.js';
 import { createLockService } from '../../src/main/security/lockService.js';
@@ -97,6 +98,14 @@ export function makeIpcHarness() {
     },
   });
   const openedAccountIds: string[] = [];
+  const hotkeyPort = new FakeHotkeyPort();
+  const hotkeyCalls = { dashboard: 0, palette: 0 };
+  const hotkeyManager = new HotkeyManager({
+    hotkeys: hotkeyPort,
+    logger: ctx.logger,
+    onOpenDashboard: () => { hotkeyCalls.dashboard += 1; },
+    onOpenPalette: () => { hotkeyCalls.palette += 1; },
+  });
   const externalOpened: string[] = [];
   const clipboard = new FakeClipboard();
   const scheduledClears: Array<() => void> = [];
@@ -144,8 +153,9 @@ export function makeIpcHarness() {
     recovery: ctx.recovery,
     startedAtMs: 0,
     lock,
+    hotkeys: hotkeyManager,
     clock: ctx.clock,
     audit,
   });
-  return { ipc, app, audit, ctx, holder, accounts: holder.accounts, groups: holder.groups, config: holder.config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState, clipboard, scheduledClears, emailCopy, externalOpened };
+  return { ipc, app, audit, ctx, holder, accounts: holder.accounts, groups: holder.groups, config: holder.config, registry, openedAccountIds, sessionPort, lock, keyCache, lockState, clipboard, scheduledClears, emailCopy, externalOpened, hotkeyPort, hotkeyManager, hotkeyCalls };
 }

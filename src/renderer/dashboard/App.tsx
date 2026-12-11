@@ -88,8 +88,12 @@ export function App() {
       }
     };
     window.addEventListener('keydown', onKeyDown);
+    const unsubscribe = window.api.notifications.on((event) => {
+      if (event.type === 'openPalette') void openPalette();
+    });
     return () => {
       window.removeEventListener('keydown', onKeyDown);
+      unsubscribe();
     };
   }, []);
 

@@ -31,6 +31,8 @@ import { applySessionPolicy } from './windows/policies.js';
 import { createLockWindow, createSetupWindow } from './windows/screens.js';
 import { createPowerAdapter } from './platform/powerMonitor.js';
 import { createAutoLock } from './security/autoLock.js';
+import { createHotkeyAdapter } from './platform/hotkeys.js';
+import { HotkeyManager } from './system/hotkeys.js';
 import { registerPrivilegedSchemes, createFaviconProtocol } from './platform/protocol.js';
 import { FaviconService } from './features/favicon.js';
 import { createClipboardAdapter } from './platform/clipboard.js';
@@ -179,6 +181,34 @@ void appAdapter.whenReady().then(async () => {
     paths,
     getConfig: () => holder.config.get(),
   });
+  const hotkeyManager = new HotkeyManager({
+    hotkeys: createHotkeyAdapter(),
+    logger,
+    onOpenDashboard: () => {
+      if (lockState.isConfigured() && !lockState.isUnlocked()) {
+        showLockWindow();
+        return;
+      }
+      createDashboard();
+      dashboard?.show();
+    },
+    onOpenPalette: () => {
+      if (lockState.isConfigured() && !lockState.isUnlocked()) {
+        showLockWindow();
+        return;
+      }
+      createDashboard();
+      dashboard?.show();
+      dashboard?.send('notifications:event', {
+        type: 'openPalette',
+        title: '',
+        body: '',
+        at: clock.nowIso(),
+      });
+    },
+  });
+  hotkeyManager.registerAll(config.hotkeys);
+  appAdapter.onWillQuit(() => hotkeyManager.unregisterAll());
   const lock = createLockService({
     fs,
     random: createRandomSource(),
@@ -192,6 +222,7 @@ void appAdapter.whenReady().then(async () => {
     onUnlocked: async (ark) => {
       await recreateEncryptedStores(holder, storeSetDeps, ark);
       config = await holder.config.get();
+      hotkeyManager.reregister(config.hotkeys);
       closeWindow(lockWindow);
       lockWindow = null;
       createDashboard();
@@ -287,6 +318,7 @@ void appAdapter.whenReady().then(async () => {
     startedAtMs,
     clock,
     lock,
+    hotkeys: hotkeyManager,
     // TODO(Phase 19): replace with the encrypted audit log.
     audit: noopAuditHook,
   });
