@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { join } from 'node:path/posix';
 import { AppError } from '../../shared/errors.js';
 import type { AccountsStore } from '../accounts/store.js';
 import { seedGroups, type GroupStore } from '../accounts/groupStore.js';

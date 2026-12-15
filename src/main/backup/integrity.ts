@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { join } from 'node:path/posix';
 import { AppError } from '../../shared/errors.js';
 import type { IntegrityReport } from '../../shared/types.js';
 import type { AuditHook } from '../ipc/handler.js';

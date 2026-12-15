@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { join } from 'node:path/posix';
 import type { Account } from '../../shared/types.js';
 import type { AuditHook } from '../ipc/handler.js';
 import type { FileSystemPort, SessionPort } from '../platform/types.js';

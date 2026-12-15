@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { join } from 'node:path/posix';
 import type { FileSystemPort } from '../platform/types.js';
 import type { Logger } from './logger.js';
 import type { AppPaths } from './paths.js';

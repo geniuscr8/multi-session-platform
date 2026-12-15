@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { join } from 'node:path/posix';
 import type { Account, Config } from '../../shared/types.js';
 import type { ClockPort, FileSystemPort } from '../platform/types.js';
 import type { Logger } from '../system/logger.js';

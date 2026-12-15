@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { join } from 'node:path/posix';
 import { AppError } from '../../shared/errors.js';
 import type { Account, AuditRecord, Config, Group } from '../../shared/types.js';
 import { writeAtomic, writeAtomicBytes } from '../accounts/atomicWrite.js';
