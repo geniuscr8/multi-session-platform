@@ -1,4 +1,8 @@
-import { join } from 'node:path';
+import { join } from 'node:path/posix';
+
+// POSIX joins keep path construction separator-consistent on every OS
+// (Windows accepts forward slashes; the Electron userData base may itself
+// contain backslashes, which posix.join preserves verbatim).
 import { APP_DIR } from '../../shared/constants.js';
 
 /**

@@ -324,35 +324,45 @@ export class FakePower implements PowerPort {
 }
 
 export class FakeFileSystem implements FileSystemPort {
+  /** Windows filesystems treat separators equivalently; mirror that here. */
+  private norm(path: string): string {
+    return path.replace(/\\/g, '/');
+  }
   files = new Map<string, string>();
   readonly bytes = new Map<string, Uint8Array>();
   private readonly mtimes = new Map<string, number>();
   private counter = 0;
   readText(path: string): Promise<string> {
+    path = this.norm(path);
     const data = this.files.get(path);
     if (data === undefined) return Promise.reject(new Error(`ENOENT ${path}`));
     return Promise.resolve(data);
   }
   readBytes(path: string): Promise<Uint8Array> {
+    path = this.norm(path);
     const data = this.bytes.get(path);
     if (data === undefined) return Promise.reject(new Error(`ENOENT ${path}`));
     return Promise.resolve(data.slice());
   }
   writeBytes(path: string, data: Uint8Array): Promise<void> {
+    path = this.norm(path);
     this.bytes.set(path, data.slice());
     this.mtimes.set(path, this.clockNow);
     return Promise.resolve();
   }
   writeText(path: string, data: string): Promise<void> {
+    path = this.norm(path);
     this.files.set(path, data);
     this.mtimes.set(path, this.clockNow);
     return Promise.resolve();
   }
   appendText(path: string, data: string): Promise<void> {
+    path = this.norm(path);
     this.files.set(path, (this.files.get(path) ?? '') + data);
     return Promise.resolve();
   }
   appendBytes(path: string, data: Uint8Array): Promise<void> {
+    path = this.norm(path);
     const existing = this.bytes.get(path) ?? new Uint8Array(0);
     const combined = new Uint8Array(existing.length + data.length);
     combined.set(existing, 0);
@@ -361,6 +371,7 @@ export class FakeFileSystem implements FileSystemPort {
     return Promise.resolve();
   }
   fileSize(path: string): Promise<number> {
+    path = this.norm(path);
     const binary = this.bytes.get(path);
     if (binary !== undefined) return Promise.resolve(binary.length);
     const data = this.files.get(path);
@@ -368,30 +379,39 @@ export class FakeFileSystem implements FileSystemPort {
     return Promise.resolve(new TextEncoder().encode(data).length);
   }
   rename(from: string, to: string): Promise<void> {
+    from = this.norm(from);
+    to = this.norm(to);
     const binary = this.bytes.get(from);
     if (binary !== undefined) {
       this.bytes.delete(from);
       this.bytes.set(to, binary);
+      const mt = this.mtimes.get(from);
+      if (mt !== undefined) this.mtimes.set(to, mt);
       return Promise.resolve();
     }
     const data = this.files.get(from);
     if (data === undefined) return Promise.reject(new Error(`ENOENT ${from}`));
     this.files.delete(from);
     this.files.set(to, data);
+    const fmt = this.mtimes.get(from);
+    if (fmt !== undefined) this.mtimes.set(to, fmt);
     return Promise.resolve();
   }
   mkdir(_path: string): Promise<void> {
     return Promise.resolve();
   }
   exists(path: string): Promise<boolean> {
+    path = this.norm(path);
     return Promise.resolve(this.files.has(path) || this.bytes.has(path));
   }
   remove(path: string): Promise<void> {
+    path = this.norm(path);
     this.files.delete(path);
     this.bytes.delete(path);
     return Promise.resolve();
   }
   removeRecursive(path: string): Promise<void> {
+    path = this.norm(path);
     for (const key of [...this.files.keys()]) {
       if (key === path || key.startsWith(`${path}/`)) this.files.delete(key);
     }
@@ -401,6 +421,7 @@ export class FakeFileSystem implements FileSystemPort {
     return Promise.resolve();
   }
   readdir(path: string): Promise<string[]> {
+    path = this.norm(path);
     const prefix = path.endsWith('/') ? path : `${path}/`;
     const names = new Set<string>();
     for (const key of [...this.files.keys(), ...this.bytes.keys()]) {
@@ -416,6 +437,7 @@ export class FakeFileSystem implements FileSystemPort {
     return Promise.resolve();
   }
   stat(path: string): Promise<{ size: number; mtimeMs: number }> {
+    path = this.norm(path);
     const data = this.bytes.get(path) ?? this.files.get(path);
     if (data === undefined) return Promise.reject(new Error(`ENOENT ${path}`));
     const size =
