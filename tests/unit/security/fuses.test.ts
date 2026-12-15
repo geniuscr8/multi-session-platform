@@ -15,18 +15,17 @@ describe('Electron fuses (plan Phase 20)', () => {
     for (let i = 0; i <= 8; i += 1) {
       expect(values[String(i)], `fuse ${i}`).toBeDefined();
     }
-    // RunAsNode(0) DISABLE=1? FuseState: ENABLE=0? Verify relative: disabled ones are 1 in @electron/fuses ENABLE=0/DISABLE=1? Assert the three hardening-critical ones are off and integrity ones on by checking against the library enum directly.
-    const { FuseState, FuseV1Options } = requireCjs('@electron/fuses') as {
-      FuseState: Record<string, number>;
+    // @electron/fuses v2 config values are booleans (true=ENABLE).
+    const { FuseV1Options } = requireCjs('@electron/fuses') as {
       FuseV1Options: Record<string, number>;
     };
-    expect(values[String(FuseV1Options.RunAsNode)]).toBe(FuseState.DISABLE);
-    expect(values[String(FuseV1Options.EnableNodeCliInspectArguments)]).toBe(FuseState.DISABLE);
-    expect(values[String(FuseV1Options.EnableNodeOptionsEnvironmentVariable)]).toBe(FuseState.DISABLE);
-    expect(values[String(FuseV1Options.GrantFileProtocolExtraPrivileges)]).toBe(FuseState.DISABLE);
-    expect(values[String(FuseV1Options.EnableEmbeddedAsarIntegrityValidation)]).toBe(FuseState.ENABLE);
-    expect(values[String(FuseV1Options.OnlyLoadAppFromAsar)]).toBe(FuseState.ENABLE);
-    expect(values[String(FuseV1Options.EnableCookieEncryption)]).toBe(FuseState.ENABLE);
+    expect(values[String(FuseV1Options.RunAsNode)]).toBe(false);
+    expect(values[String(FuseV1Options.EnableNodeCliInspectArguments)]).toBe(false);
+    expect(values[String(FuseV1Options.EnableNodeOptionsEnvironmentVariable)]).toBe(false);
+    expect(values[String(FuseV1Options.GrantFileProtocolExtraPrivileges)]).toBe(false);
+    expect(values[String(FuseV1Options.EnableEmbeddedAsarIntegrityValidation)]).toBe(true);
+    expect(values[String(FuseV1Options.OnlyLoadAppFromAsar)]).toBe(true);
+    expect(values[String(FuseV1Options.EnableCookieEncryption)]).toBe(true);
   });
 
   it('maps platforms to packaged binary paths', () => {

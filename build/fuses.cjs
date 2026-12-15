@@ -1,20 +1,22 @@
 // Canonical Electron fuse values (plan Phase 20). The packaged-binary
 // verification happens in the Phase 32 packaging gate on a desktop host;
 // this module is the single source the packager hook and tests read.
-const { FuseState, FuseV1Options } = require('@electron/fuses');
+const { FuseV1Options } = require('@electron/fuses');
 
+// @electron/fuses v2 takes booleans (true = ENABLE, false = DISABLE);
+// passing FuseState numerics would be read as truthy = ENABLE.
 const REQUIRED_FUSES = {
   version: '1',
   strictlyRequireAllFuses: true,
-  [FuseV1Options.RunAsNode]: FuseState.DISABLE,
-  [FuseV1Options.EnableNodeCliInspectArguments]: FuseState.DISABLE,
-  [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: FuseState.DISABLE,
-  [FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: FuseState.ENABLE,
-  [FuseV1Options.OnlyLoadAppFromAsar]: FuseState.ENABLE,
-  [FuseV1Options.GrantFileProtocolExtraPrivileges]: FuseState.DISABLE,
-  [FuseV1Options.EnableCookieEncryption]: FuseState.ENABLE,
-  [FuseV1Options.LoadBrowserProcessSpecificV8Snapshot]: FuseState.DISABLE,
-  [FuseV1Options.WasmTrapHandlers]: FuseState.ENABLE,
+  [FuseV1Options.RunAsNode]: false,
+  [FuseV1Options.EnableNodeCliInspectArguments]: false,
+  [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
+  [FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: true,
+  [FuseV1Options.OnlyLoadAppFromAsar]: true,
+  [FuseV1Options.GrantFileProtocolExtraPrivileges]: false,
+  [FuseV1Options.EnableCookieEncryption]: true,
+  [FuseV1Options.LoadBrowserProcessSpecificV8Snapshot]: false,
+  [FuseV1Options.WasmTrapHandlers]: true,
 };
 
 async function applyFusesToBinary(electronBinaryPath) {
