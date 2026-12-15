@@ -30,7 +30,7 @@ let failed = false;
 for (const file of walk(root)) {
   const text = readFileSync(file, 'utf8');
   if (!text.includes('new BrowserWindow(')) continue;
-  if (!file.endsWith('platform/windowFactory.ts')) {
+  if (!file.replace(/\\/g, '/').endsWith('platform/windowFactory.ts')) {
     console.error(`check-webprefs: ${file} creates a BrowserWindow outside the platform factory`);
     failed = true;
     continue;
