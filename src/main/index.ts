@@ -74,7 +74,11 @@ import type { WindowHandle } from './platform/types.js';
 const appAdapter = createAppAdapter();
 const windowFactory = createWindowFactory();
 registerPrivilegedSchemes();
-const hasSingleInstanceLock = appAdapter.requestSingleInstanceLock();
+const hasSingleInstanceLock = (() => {
+  const override = process.env['MSP_USER_DATA_DIR'];
+  if (override !== undefined && override !== '') appAdapter.setUserDataPath(override);
+  return appAdapter.requestSingleInstanceLock();
+})();
 if (!hasSingleInstanceLock) appAdapter.quit();
 
 let dashboard: WindowHandle | null = null;

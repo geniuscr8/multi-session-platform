@@ -70,6 +70,11 @@ export class FakeApp implements AppPort {
   emitBeforeQuit(): void {
     this.beforeQuitCb?.();
   }
+  userDataPathOverride: string | null = null;
+  setUserDataPath(path: string): void {
+    this.userDataPathOverride = path;
+    this.userDataPath = path;
+  }
   emitWillQuit(): void {
     this.willQuitCb?.();
   }

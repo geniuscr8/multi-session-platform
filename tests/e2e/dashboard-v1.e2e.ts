@@ -1,27 +1,36 @@
-import { _electron as electron, expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import type { ElectronApplication, Page } from '@playwright/test';
+import {
+  completeSetupAndUnlock,
+  launchApp,
+  type LaunchedApp,
+} from '../helpers/electronApp.js';
 
 /**
- * Dashboard v1 e2e (desktop/CI only). Requires `npm run build` first.
+ * Dashboard v1+ e2e (desktop/CI only). Isolated profile; setup completed
+ * in beforeAll so the dashboard is reachable.
  */
-test.describe('Dashboard v1', () => {
+test.describe('Dashboard', () => {
+  let launched: LaunchedApp;
   let app: ElectronApplication;
   let page: Page;
 
   test.beforeAll(async () => {
-    app = await electron.launch({ args: ['.'] });
-    page = await app.firstWindow();
+    launched = await launchApp();
+    app = launched.app;
+    page = await completeSetupAndUnlock(app);
   });
 
   test.afterAll(async () => {
     await app.close();
+    launched.cleanup();
   });
 
   test('empty state is visible on first launch', async () => {
     await expect(page.getByRole('heading', { name: 'No accounts yet' })).toBeVisible();
   });
 
-  test('adds an account and persists it across restart', async () => {
+  test('adds an account', async () => {
     await page.getByRole('button', { name: 'Add account' }).first().click();
     await page.getByLabel('Label').fill('Gmail Personal');
     await page.getByLabel('URL').fill('mail.google.com');
@@ -36,15 +45,15 @@ test.describe('Dashboard v1', () => {
     await page.getByLabel('URL').fill('x');
     await page.getByRole('button', { name: 'Add', exact: true }).click();
     await expect(page.getByRole('alert')).toBeVisible();
-    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Add account' })).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(page.getByRole('dialog', { name: 'Add account' })).toBeHidden();
   });
 
   test('Ctrl+N opens and Esc closes the modal', async () => {
     await page.keyboard.press('Control+n');
-    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Add account' })).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(page.getByRole('dialog', { name: 'Add account' })).toBeHidden();
   });
 });

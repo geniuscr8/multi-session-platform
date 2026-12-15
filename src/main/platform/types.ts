@@ -22,6 +22,7 @@ export interface AppPort {
   onSessionCreated(cb: (session: SessionLike) => void): void;
   onWillQuit(cb: () => void): void;
   onBeforeQuit(cb: () => void): void;
+  setUserDataPath(path: string): void;
   requestSingleInstanceLock(): boolean;
   onSecondInstance(cb: () => void): void;
   /** Process memory metrics (app.getAppMetrics()). */

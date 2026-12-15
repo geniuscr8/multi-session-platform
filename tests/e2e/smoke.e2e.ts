@@ -1,27 +1,32 @@
-import { _electron as electron, expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import type { ElectronApplication, Page } from '@playwright/test';
+import { launchApp, type LaunchedApp } from '../helpers/electronApp.js';
 
 /**
- * Phase 2 smoke e2e (desktop hosts / desktop CI only — plan §10B).
- * Requires a prior `npm run build`. Does not run on the Android
- * authoring host.
+ * Phase 2 smoke e2e (desktop/CI only). Fresh profile: the first window
+ * is the Phase 16 setup screen, whose preload surface is the contract.
  */
 test.describe('Phase 2 smoke', () => {
+  let launched: LaunchedApp;
   let app: ElectronApplication;
   let page: Page;
 
   test.beforeAll(async () => {
-    app = await electron.launch({ args: ['.'] });
+    launched = await launchApp();
+    app = launched.app;
     page = await app.firstWindow();
   });
 
   test.afterAll(async () => {
     await app.close();
+    launched.cleanup();
   });
 
-  test('window opens titled Multi-Session Platform', async () => {
-    await expect(page).toHaveTitle('Multi-Session Platform');
-    await expect(page.getByRole('heading', { name: 'Multi-Session Platform' })).toBeVisible();
+  test('window opens titled for setup on a fresh profile', async () => {
+    await expect(page).toHaveTitle('Set up Multi-Session Platform');
+    await expect(
+      page.getByRole('heading', { name: 'Set your master password' }),
+    ).toBeVisible();
   });
 
   test('window.api keys match the contract and require is undefined', async () => {
@@ -38,7 +43,23 @@ test.describe('Phase 2 smoke', () => {
         hasProcess: typeof g.process,
       };
     });
-    expect(result.apiKeys).toEqual(['app', 'accounts', 'groups', 'settings', 'notifications']);
+    expect(result.apiKeys).toEqual([
+      'app',
+      'accounts',
+      'sessions',
+      'lock',
+      'groups',
+      'settings',
+      'workspaces',
+      'templates',
+      'backup',
+      'recovery',
+      'integrity',
+      'update',
+      'diagnostics',
+      'audit',
+      'notifications',
+    ]);
     expect(result.hasRequire).toBe('undefined');
     expect(result.hasProcess).toBe('undefined');
   });

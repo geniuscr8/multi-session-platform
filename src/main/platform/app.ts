@@ -25,6 +25,9 @@ export function createAppAdapter(): AppPort {
     onBeforeQuit: (cb) => {
       app.on('before-quit', cb);
     },
+    setUserDataPath: (path) => {
+      app.setPath('userData', path);
+    },
     requestSingleInstanceLock: () => app.requestSingleInstanceLock(),
     onSecondInstance: (cb) => {
       app.on('second-instance', cb);
