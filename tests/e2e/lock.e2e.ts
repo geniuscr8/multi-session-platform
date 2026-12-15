@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { ElectronApplication, Page } from '@playwright/test';
 import {
-  completeSetupAndUnlock,
   launchApp,
   waitForWindow,
   E2E_PASSWORD,
@@ -52,10 +51,10 @@ test.describe('Setup and lock flow', () => {
   test('wrong password shows an error and stays locked', async () => {
     const dashboard = await waitForWindow(app, /^Multi-Session Platform$/);
     await dashboard.evaluate(async () => {
-      const w = window as unknown as {
-        api: { lock: { lock: () => Promise<unknown> } };
+      const g = globalThis as unknown as {
+        window: { api: { lock: { lock: () => Promise<unknown> } } };
       };
-      await w.api.lock.lock();
+      await g.window.api.lock.lock();
     });
     const lockPage = await waitForWindow(app, 'Unlock', 15_000);
     await lockPage.getByLabel('Master password').fill('wrong-password-1');
