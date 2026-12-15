@@ -17,7 +17,7 @@ describe('no password storage (plan Phase 18 gate)', () => {
   const srcDir = resolve(__dirname, '../../../src');
   const files = sourceFiles(srcDir);
   const corpus = files
-    .map((file) => ({ file, text: readFileSync(file, 'utf8') }))
+    .map((file) => ({ file: file.replace(/\\/g, '/'), text: readFileSync(file, 'utf8') }))
     .filter(({ file }) => !file.includes('masterPassword') && !file.includes('argon2kdf') && !file.includes('masterKeyHeader'));
 
   it('uses no OS credential vault or safeStorage APIs', () => {
